@@ -603,7 +603,7 @@ private struct ConversationsSettingsView: View {
         switch author {
         case .you: return Text("You", tableName: "ConversationSearch")
         case .task: return Text("Task", tableName: "ConversationSearch")
-        case .poki: return Text(verbatim: "Poki")
+        case .poki: return Text(verbatim: "振华分身")
         case .browser: return Text("Browser", tableName: "ConversationSearch")
         case .agent(let name): return Text(verbatim: name)
         }

@@ -212,7 +212,7 @@ private struct InterfaceSizePreview: View {
                        openThreads: {}, newConversation: {}, openDetails: {})
                 .allowsHitTesting(false)
                 .accessibilityElement(children: .ignore)
-                .accessibilityLabel(Text(verbatim: "Poki"))
+                .accessibilityLabel(Text(verbatim: "振华分身"))
         }
         .bottomBar(softEdge: true) {
             ComposerInputView(input: .constant(""), focused: .constant(false), adding: .constant(false),
