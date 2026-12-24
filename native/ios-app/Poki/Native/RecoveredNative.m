@@ -332,11 +332,15 @@ static NSArray<NSString *> *SRSelectorsWith(Class cls, NSString *part) {
 }
 - (BOOL)loadDeveloperFrameworksLocked:(NSError **)error {
     // Ordered NSArray recovered from 0x100ce91a8 -> 0x100ce7ef0.
-    NSArray *paths = @[
+    NSArray *paths = [NSFileManager.defaultManager fileExistsAtPath:@"/Library/Frameworks/XCUIAutomation.framework/XCUIAutomation"] ? @[
+        @"/Library/PrivateFrameworks/XCTestSupport.framework/XCTestSupport",
+        @"/usr/lib/lib_TestingInterop.dylib",
+        @"/Library/PrivateFrameworks/XCTestCore.framework/XCTestCore",
+        @"/Library/Frameworks/XCUIAutomation.framework/XCUIAutomation"] : @[
         @"/System/Developer/Library/PrivateFrameworks/XCTestSupport.framework/XCTestSupport",
         @"/System/Developer/usr/lib/lib_TestingInterop.dylib",
         @"/System/Developer/Library/PrivateFrameworks/XCTestCore.framework/XCTestCore",
-        @"/System/Library/CoreServices/SystemVersion.plist"];
+        @"/System/Developer/Library/Frameworks/XCUIAutomation.framework/XCUIAutomation"];
 #if TARGET_OS_SIMULATOR
     // A simulator has no Developer disk image: the same files are in Xcode's simulator platform.
     NSString *root = NSProcessInfo.processInfo.environment[@"POKI_SIMULATOR_DEVELOPER_DIR"];

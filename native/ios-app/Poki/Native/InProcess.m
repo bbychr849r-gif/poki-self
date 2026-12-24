@@ -3998,10 +3998,16 @@ static NSString *PKDaemonReply(NSTimeInterval seconds, void (^send)(void (^)(NSE
     NSMutableDictionary *out = [NSMutableDictionary new];
     NSTimeInterval t0 = NSProcessInfo.processInfo.systemUptime;
     double (^now)(void) = ^{ return NSProcessInfo.processInfo.systemUptime - t0; };
-    for (NSString *path in @[@"/System/Developer/Library/PrivateFrameworks/XCTestSupport.framework/XCTestSupport",
-                             @"/System/Developer/usr/lib/lib_TestingInterop.dylib",
-                             @"/System/Developer/Library/PrivateFrameworks/XCTestCore.framework/XCTestCore",
-                             @"/System/Library/CoreServices/SystemVersion.plist"]) {
+    NSArray<NSString *> *developerPaths = [[NSFileManager defaultManager] fileExistsAtPath:@"/Library/Frameworks/XCUIAutomation.framework/XCUIAutomation"]
+        ? @[@"/Library/PrivateFrameworks/XCTestSupport.framework/XCTestSupport",
+            @"/usr/lib/lib_TestingInterop.dylib",
+            @"/Library/PrivateFrameworks/XCTestCore.framework/XCTestCore",
+            @"/Library/Frameworks/XCUIAutomation.framework/XCUIAutomation"]
+        : @[@"/System/Developer/Library/PrivateFrameworks/XCTestSupport.framework/XCTestSupport",
+            @"/System/Developer/usr/lib/lib_TestingInterop.dylib",
+            @"/System/Developer/Library/PrivateFrameworks/XCTestCore.framework/XCTestCore",
+            @"/System/Developer/Library/Frameworks/XCUIAutomation.framework/XCUIAutomation"];
+    for (NSString *path in developerPaths) {
         if (!dlopen(path.UTF8String, RTLD_NOW | RTLD_GLOBAL)) { out[@"code"] = @"developer_framework_unavailable"; return out; }
     }
     Class cls = NSClassFromString(@"XCTRunnerDaemonSession");

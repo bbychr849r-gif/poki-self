@@ -3699,7 +3699,7 @@ final class AppModel {
     }
 
     /// A file the mounted developer disk image puts on the phone (the XCTest framework Poki loads).
-    nonisolated static let ddiMarker = "/System/Library/CoreServices/SystemVersion.plist"
+    nonisolated static let ddiMarker = FileManager.default.fileExists(atPath: "/Library/Frameworks/XCUIAutomation.framework/XCUIAutomation") ? "/Library/Frameworks/XCUIAutomation.framework/XCUIAutomation" : "/System/Developer/Library/Frameworks/XCUIAutomation.framework/XCUIAutomation"
 
     /// Whether the developer disk image is mounted now: `localDDIMounted`, or a fake in tests.
     let imageMounted: () -> Bool
