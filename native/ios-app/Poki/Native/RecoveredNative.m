@@ -336,7 +336,7 @@ static NSArray<NSString *> *SRSelectorsWith(Class cls, NSString *part) {
         @"/System/Developer/Library/PrivateFrameworks/XCTestSupport.framework/XCTestSupport",
         @"/System/Developer/usr/lib/lib_TestingInterop.dylib",
         @"/System/Developer/Library/PrivateFrameworks/XCTestCore.framework/XCTestCore",
-        @"/System/Developer/Library/Frameworks/XCUIAutomation.framework/XCUIAutomation"];
+        @"/System/Library/CoreServices/SystemVersion.plist"];
 #if TARGET_OS_SIMULATOR
     // A simulator has no Developer disk image: the same files are in Xcode's simulator platform.
     NSString *root = NSProcessInfo.processInfo.environment[@"POKI_SIMULATOR_DEVELOPER_DIR"];
