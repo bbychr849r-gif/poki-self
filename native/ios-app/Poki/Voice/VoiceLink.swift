@@ -99,6 +99,9 @@ final class VoiceLink: NSObject, VoiceConnection, RTCPeerConnectionDelegate, RTC
     private var volume = 1.0
     private var closing = false
     private var audioReleased = false
+    /// The talk runs on Alibaba Cloud Model Studio (DashScope): its own WebRTC endpoint, flat session
+    /// shape and slightly different event names.
+    private var dashScope = false
     /// Until the connection is open, a failure is connect's to report (it may try again), not a loss.
     private var opened = false
     private var negotiatedMaxMessageBytes: Int?
@@ -194,8 +197,12 @@ final class VoiceLink: NSObject, VoiceConnection, RTCPeerConnectionDelegate, RTC
     /// `base`: the Realtime API's address the secret is for, OpenAI's when nil.
     @MainActor
     func connect(secret: String, base: URL? = nil, microphone: Bool = true, direct: Bool = false) async throws {
+        let endpoint = base ?? URL(string: "https://api.openai.com/v1")!
+        // Model Studio's WebRTC endpoint is the offer's destination itself, not OpenAI's `/realtime/calls`.
+        let isDashScope = endpoint.path.contains("webrtc/realtime")
+        lock.withLock { dashScope = isDashScope }
         try await connectLive(microphone: microphone, direct: direct) { sdp in
-            var request = URLRequest(url: (base ?? URL(string: "https://api.openai.com/v1")!).appending(path: "realtime/calls"), timeoutInterval: 20)
+            var request = URLRequest(url: isDashScope ? endpoint : endpoint.appending(path: "realtime/calls"), timeoutInterval: 20)
             request.httpMethod = "POST"
             request.setValue("Bearer \(secret)", forHTTPHeaderField: "Authorization")
             request.setValue("application/sdp", forHTTPHeaderField: "Content-Type")
@@ -394,8 +401,13 @@ final class VoiceLink: NSObject, VoiceConnection, RTCPeerConnectionDelegate, RTC
         }
     }
 
+    /// Events OpenAI's Realtime API defines that Model Studio has no counterpart for: sending them would
+    /// come back as an error, so they are dropped.
+    private static let dashScopeDrops: Set<String> = ["output_audio_buffer.clear", "conversation.item.delete"]
+
     @discardableResult
     func send(_ event: [String: Any]) -> Bool {
+        if lock.withLock({ dashScope }), let type = event["type"] as? String, Self.dashScopeDrops.contains(type) { return true }
         guard let channel, channel.readyState == .open, let data = try? JSONSerialization.data(withJSONObject: event) else { return false }
         let limit = lock.withLock { negotiatedMaxMessageBytes } ?? Self.defaultMaxMessageBytes
         if data.count > limit {
@@ -494,8 +506,29 @@ final class VoiceLink: NSObject, VoiceConnection, RTCPeerConnectionDelegate, RTC
 
     func dataChannel(_ dataChannel: RTCDataChannel, didReceiveMessageWith buffer: RTCDataBuffer) {
         guard let event = try? JSONSerialization.jsonObject(with: buffer.data) as? [String: Any] else { return }
+        let events = lock.withLock { dashScope } ? Self.dashScopeEvents(event) : [event]
         let onEvent = onEvent
-        Task { @MainActor in onEvent(event) }
+        Task { @MainActor in for event in events { onEvent(event) } }
+    }
+
+    /// Model Studio's Realtime events in the spelling VoiceModel reads (OpenAI's `output_audio` names),
+    /// plus the buffer events it does not send itself: a reply's audio part starts playback, and the end
+    /// of the model's audio means playback is on its way out.
+    static func dashScopeEvents(_ event: [String: Any]) -> [[String: Any]] {
+        guard let type = event["type"] as? String else { return [event] }
+        switch type {
+        case "response.audio_transcript.delta", "response.audio_transcript.done":
+            var renamed = event
+            renamed["type"] = type.replacingOccurrences(of: "response.audio_transcript", with: "response.output_audio_transcript")
+            return [renamed]
+        case "response.content_part.added":
+            guard let part = event["part"] as? [String: Any], part["type"] as? String == "audio" else { return [event] }
+            return [event, ["type": "output_audio_buffer.started"]]
+        case "response.audio.done":
+            return [event, ["type": "output_audio_buffer.stopped"]]
+        default:
+            return [event]
+        }
     }
 
     // MARK: RTCPeerConnectionDelegate

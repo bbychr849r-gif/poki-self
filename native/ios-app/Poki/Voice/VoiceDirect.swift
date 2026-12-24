@@ -412,11 +412,67 @@ enum VoiceDirect {
         }
     }
 
+    /// Whether a provider's address is Alibaba Cloud Model Studio (DashScope), whose live voice answers on
+    /// its own WebRTC endpoint instead of OpenAI's client-secret flow.
+    static func isDashScope(_ base: URL?) -> Bool {
+        guard let host = base?.host?.lowercased() else { return false }
+        return host == "dashscope.aliyuncs.com" || host.hasSuffix(".dashscope.aliyuncs.com")
+    }
+
+    /// Model Studio's WebRTC endpoint for one Realtime model: the SDP offer goes straight there, with the
+    /// API key in the Authorization header, and the answer SDP comes back as plain text.
+    static func dashScopeWebRTCURL(base: URL, model: String) -> URL {
+        var components = URLComponents()
+        components.scheme = "https"
+        components.host = base.host ?? "dashscope.aliyuncs.com"
+        components.path = "/api/v1/webrtc/realtime"
+        components.queryItems = [URLQueryItem(name: "model", value: model)]
+        return components.url ?? URL(string: "https://dashscope.aliyuncs.com/api/v1/webrtc/realtime")!
+    }
+
+    /// The model a Model Studio live talk runs on: the chosen realtime model when it is one of the omni
+    /// realtime models, else Qwen3.8-Omni-Flash-Realtime.
+    static func dashScopeModel(_ selected: String) -> String {
+        selected.contains("omni") && selected.contains("realtime") ? selected : "qwen3.8-omni-flash-realtime"
+    }
+
+    /// The Realtime session in Model Studio's shape: flat `modalities`, `voice`, `turn_detection`,
+    /// `input_audio_transcription`, and tools as `{type: function, function: {name, description, parameters}}`.
+    /// Model Studio takes it over the data channel with `session.update` after the WebRTC connection opens.
+    static func dashScopeSession(account: VoiceAccount, storage: PokiStorage = .live, macTools: MacForwardSessionSnapshot = .unpaired) -> [String: Any] {
+        let activeTools = tools(live: false, macTools: macTools)
+        let exposedNames = activeTools.compactMap { $0["name"] as? String }
+        let prompt = VoiceBehaviorSpec.shared.build(role: .realtime, language: AppLocalization.language, tools: exposedNames, host: .phone)
+        let functions: [[String: Any]] = activeTools.compactMap { tool in
+            guard let name = tool["name"] as? String else { return nil }
+            var function: [String: Any] = ["name": name]
+            if let description = tool["description"] { function["description"] = description }
+            if let parameters = tool["parameters"] { function["parameters"] = parameters }
+            return ["type": "function", "function": function]
+        }
+        let turnDetection: [String: Any] = ["type": "server_vad", "silence_duration_ms": 450, "prefix_padding_ms": 300,
+                                            "threshold": 0.5, "create_response": true, "interrupt_response": true]
+        return [
+            "modalities": ["text", "audio"],
+            "voice": "Tina",
+            "instructions": prompt.text + macTaskInstructions(macTools),
+            "turn_detection": turnDetection,
+            "input_audio_transcription": ["model": "qwen3-asr-flash-realtime"],
+            "tools": functions,
+        ]
+    }
+
     /// A one-minute Realtime key from the voice account's service, using that account's key.
     static func token(apiKey: String, account: VoiceAccount? = nil, storage: PokiStorage = .live, macTools: MacForwardSessionSnapshot = .unpaired) async throws -> VoiceBridge.Token {
         let account = account ?? settingsAccount(in: storage)
         guard let base = account.base(in: storage) else { throw VoiceError.noBridge }
         let session = realtimeSession(for: account, storage: storage, macTools: macTools)
+        if isDashScope(base) {
+            // Model Studio authenticates with the API key itself and takes the session on the data channel.
+            let model = dashScopeModel(session["model"] as? String ?? ModelCatalog.voiceRealtime)
+            return VoiceBridge.Token(value: apiKey, model: model, local_tools: localTools + macTools.registeredToolNames,
+                                     base: dashScopeWebRTCURL(base: base, model: model).absoluteString)
+        }
         let (status, json) = try await postJSON(base.appending(path: "realtime/client_secrets"), apiKey: apiKey, optionalAuth: true,
                                                 body: ["expires_after": ["anchor": "created_at", "seconds": 60], "session": session]) { "client_secrets \($0)" }
         guard let value = json?["value"] as? String else {
