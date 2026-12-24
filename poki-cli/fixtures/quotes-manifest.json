@@ -1,0 +1,92 @@
+[
+  {
+    "index": 1,
+    "file": "quote-01.eml",
+    "ref": "QT-9101",
+    "vendor": "Northstar Components",
+    "item": "Optical Lidar Module",
+    "amount": "4820.00",
+    "date": "2026-11-15"
+  },
+  {
+    "index": 2,
+    "file": "quote-02.eml",
+    "ref": "QT-9102",
+    "vendor": "Cobalt Precision",
+    "item": "Brushless Servo Pack",
+    "amount": "3195.50",
+    "date": "2026-11-16"
+  },
+  {
+    "index": 3,
+    "file": "quote-03.eml",
+    "ref": "QT-9103",
+    "vendor": "Harbor Micro",
+    "item": "Thermal Array Board",
+    "amount": "6450.00",
+    "date": "2026-11-17"
+  },
+  {
+    "index": 4,
+    "file": "quote-04.eml",
+    "ref": "QT-9104",
+    "vendor": "Meridian Alloy",
+    "item": "Milled Chassis Batch",
+    "amount": "2740.25",
+    "date": "2026-11-18"
+  },
+  {
+    "index": 5,
+    "file": "quote-05.eml",
+    "ref": "QT-9105",
+    "vendor": "Redwood Photonics",
+    "item": "Wide-Angle Lens Set",
+    "amount": "5110.00",
+    "date": "2026-11-19"
+  },
+  {
+    "index": 6,
+    "file": "quote-06.eml",
+    "ref": "QT-9106",
+    "vendor": "Summit Circuits",
+    "item": "Power Delivery Module",
+    "amount": "1890.75",
+    "date": "2026-11-20"
+  },
+  {
+    "index": 7,
+    "file": "quote-07.eml",
+    "ref": "QT-9107",
+    "vendor": "Pacific Actuators",
+    "item": "Linear Rail Kit",
+    "amount": "7325.00",
+    "date": "2026-11-21"
+  },
+  {
+    "index": 8,
+    "file": "quote-08.eml",
+    "ref": "QT-9108",
+    "vendor": "Granite Sensors",
+    "item": "IMU Calibration Unit",
+    "amount": "4260.40",
+    "date": "2026-11-22"
+  },
+  {
+    "index": 9,
+    "file": "quote-09.eml",
+    "ref": "QT-9109",
+    "vendor": "Bayside Plastics",
+    "item": "Enclosure Mold Run",
+    "amount": "8940.00",
+    "date": "2026-11-23"
+  },
+  {
+    "index": 10,
+    "file": "quote-10.eml",
+    "ref": "QT-9110",
+    "vendor": "Cascade Optics",
+    "item": "IR Filter Assembly",
+    "amount": "3575.80",
+    "date": "2026-11-24"
+  }
+]

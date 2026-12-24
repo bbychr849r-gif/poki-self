@@ -1,0 +1,251 @@
+# Shared app and widget configuration for the local-VPN and external-connection builds.
+name: Poki
+options:
+  bundleIdPrefix: nz.zheha.poki
+  deploymentTarget:
+    iOS: "18.0"
+  createIntermediateGroups: true
+packages:
+  PokiCore:
+    path: ../ios/PokiCore
+  # Google's WebRTC, prebuilt (BSD-3-Clause), for the voice conversation with the Realtime API.
+  WebRTC:
+    url: https://github.com/stasel/WebRTC.git
+    exactVersion: 155.0.0
+  # pi (Mario Zechner's pi-mono agent loop and model providers), ported to Swift by Miguel de Icaza
+  # (MIT). The chat's model loop is PiSwiftAgent; PiSwiftAI brings the providers and the ChatGPT login.
+  PiSwift:
+    url: https://github.com/xibbon/PiSwift.git
+    revision: 13f157d78ec2eb1ed95d5623518ec92f8aaf7ef0 # v1.6.0
+  # Apple's MLX language model library (MIT) and Hugging Face's tokenizers (Apache 2.0), for the
+  # model the owner can download to this iPhone: it decides for skills and writes Screen
+  # History's notes where Apple Intelligence is missing.
+  MLXSwiftLM:
+    url: https://github.com/ml-explore/mlx-swift-lm.git
+    minorVersion: 3.32.3
+  SwiftTransformers:
+    url: https://github.com/huggingface/swift-transformers.git
+    from: 1.3.0
+settings:
+  base:
+    POKI_BUNDLE_ID: nz.zheha.poki
+    POKI_EDITION: production
+    POKI_APP_GROUP: group.nz.zheha.poki
+    POKI_DISPLAY_NAME: Poki
+    MARKETING_VERSION: "0.1.0"
+    CURRENT_PROJECT_VERSION: "1"
+    SWIFT_VERSION: "5.0"
+    # iPhone and iPad; on iPad (windows, Stage Manager) and on the iPhone Duo's inner display Poki
+    # sits beside the app it drives, so iPad takes every orientation and any window size.
+    TARGETED_DEVICE_FAMILY: "1,2"
+    DEBUG_INFORMATION_FORMAT: dwarf
+    ENABLE_USER_SCRIPT_SANDBOXING: NO
+targets:
+  Poki:
+    type: application
+    platform: iOS
+    sources:
+      - path: Poki
+        # The launch screen's and the connectors' marks: scripts/make-assets.sh puts them in the asset
+        # catalogue (Connector-<name>), so the raw files stay out of the bundle, where Asana's logo
+        # would collide with the app icon of the same name in Poki/AppIcons.
+        excludes: [LaunchArt/**, ConnectorIcons/**]
+      - path: Shared
+      # The gym scorecard (native/ios-gym/check), run in-process by the Debug probe's `gym` mode.
+      - path: ../ios-gym/check/GymScorecard.swift
+        group: Poki/Debug
+      - path: ../../src/data/voice-behavior-spec.json
+        buildPhase: resources
+    info:
+      path: Poki/Info.plist
+      properties:
+        CFBundleDisplayName: $(POKI_DISPLAY_NAME)
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        PokiAppGroup: $(POKI_APP_GROUP)
+        PokiProduct: nz.zheha.poki
+        PokiEdition: $(POKI_EDITION)
+        # English, Simplified Chinese and Traditional Chinese (Shared/Localizable.xcstrings, Poki/InfoPlist.xcstrings); Poki
+        # follows the iPhone's language.
+        CFBundleDevelopmentRegion: en
+        CFBundleLocalizations: [en, zh-Hans, zh-Hant]
+        # The status bar follows the system appearance: dark text in Light Mode, white in Dark Mode.
+        UIStatusBarStyle: UIStatusBarStyleDefault
+        # Display links may run at the display's full rate (120 a second on ProMotion iPhones): the
+        # home page's suggestion rows move once a frame.
+        CADisableMinimumFrameDurationOnPhone: true
+        UIViewControllerBasedStatusBarAppearance: false
+        UILaunchStoryboardName: LaunchScreen
+        UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
+        UISupportedInterfaceOrientations~ipad: [UIInterfaceOrientationPortrait, UIInterfaceOrientationPortraitUpsideDown, UIInterfaceOrientationLandscapeLeft, UIInterfaceOrientationLandscapeRight]
+        UIApplicationSceneManifest:
+          UIApplicationSupportsMultipleScenes: false
+        NSSupportsLiveActivities: true
+        NSSupportsLiveActivitiesFrequentUpdates: true
+        # Allo (SIL OFL 1.1, Shared/Fonts, cut by scripts/make-allo-fonts.py) for the app and the Live
+        # Activity, in both bundles: the widget extension draws the island and falls back to SF Pro
+        # without its own copy.
+        UIAppFonts: [AlloText-Regular.ttf, AlloText-Medium.ttf, AlloText-SemiBold.ttf, AlloText-Bold.ttf, AlloText-ExtraBold.ttf, AlloRounded-Medium.ttf, AlloRounded-SemiBold.ttf, AlloRounded-Bold.ttf, AlloRounded-ExtraBold.ttf, AlloRounded-Black.ttf]
+        # While Poki is on, background location (with the blue location pill) keeps the app, and with it
+        # the relay connection and the launcher, running; silent audio is the fallback. Poki never reads
+        # or sends the location itself.
+        UIBackgroundModes: [location, audio, fetch, screen-capture]
+        # Background App Refresh wakes Poki now and then so the keeper can start again (BackgroundRefresh).
+        # The app reads this name from here at run time. Poki Setup's signer rewrites the
+        # nz.zheha.poki prefix to the signed bundle id; a signer that leaves it alone works too.
+        BGTaskSchedulerPermittedIdentifiers: ["$(POKI_BUNDLE_ID).refresh"]
+        # Documents/AgentBackup holds the agent's memory backup, which Poki Setup copies off and puts back.
+        UIFileSharingEnabled: true
+        NSLocationWhenInUseUsageDescription: Poki keeps running in the background while it is on, so agents can reach this iPhone. Poki does not record or send your location.
+        NSLocationAlwaysAndWhenInUseUsageDescription: Poki keeps running in the background while it is on, so agents can reach this iPhone. Poki does not record or send your location.
+        CFBundleURLTypes:
+          - CFBundleURLName: nz.zheha.poki
+            CFBundleURLSchemes: [poki]
+        NSLocalNetworkUsageDescription: Poki uses your local network to connect to your Mac and trusted agents.
+        NSFaceIDUsageDescription: Poki uses Face ID to unlock Screen History, so only you can open it.
+        NSPhotoLibraryAddUsageDescription: Poki adds pictures you fetch from your paired Mac to Photos so you can attach them to a message.
+        NSPhotoLibraryUsageDescription: Poki shows your recent photos when you add to a message, so you can send one with a tap.
+        NSCameraUsageDescription: Poki uses the camera to take photos for messages and scan QR codes to connect your Mac.
+        NSMicrophoneUsageDescription: Poki listens while you talk to it in Voice, and sends that audio to OpenAI to understand what you ask.
+        NSSpeechRecognitionUsageDescription: Poki uses speech recognition for dictation, to transcribe app audio on this iPhone, and to turn your recording into a text task if live voice can’t connect.
+        NSScreenCaptureUsageDescription: Poki listens to app audio you choose to share so it can answer questions about it.
+        # The voice bridge runs on the person's Mac on the local network, over plain HTTP.
+        NSAppTransportSecurity:
+          NSAllowsLocalNetworking: true
+          NSExceptionDomains:
+            "100.64.0.0/10":
+              NSExceptionAllowsInsecureHTTPLoads: true
+            ts.net:
+              NSIncludesSubdomains: true
+              NSExceptionAllowsInsecureHTTPLoads: true
+        # _remotepairing._tcp: Poki reads this iPhone's own remote pairing port from it (iOS moves the port).
+        NSBonjourServices: [_remotepairing-pairable-host._tcp, _remotepairing-manual-pairing._tcp, _remotepairing._tcp, _poki._tcp, _poki-cli._tcp]
+        LSApplicationQueriesSchemes: [karing, surge, loon, shadowrocket, sing-box, stash, quantumult-x, clashmi]
+        # A pairing file sent by AirDrop, Files or Poki Setup opens in Poki (Setup > Pair This iPhone).
+        CFBundleDocumentTypes:
+          - CFBundleTypeName: Poki Configuration
+            LSHandlerRank: Alternate
+            LSItemContentTypes: [nz.zheha.poki.pairing, com.apple.property-list]
+        UTImportedTypeDeclarations:
+          - UTTypeIdentifier: nz.zheha.poki.pairing
+            UTTypeDescription: Poki Configuration
+            UTTypeConformsTo: [public.data]
+            UTTypeTagSpecification:
+              public.filename-extension: [mobiledevicepairing]
+        ITSAppUsesNonExemptEncryption: false
+    entitlements:
+      path: Poki/Poki.entitlements
+      properties:
+        com.apple.security.application-groups: [$(POKI_APP_GROUP)]
+    dependencies:
+      - target: PokiWidgets
+      - package: PokiCore
+      - package: WebRTC
+      - package: PiSwift
+        product: PiSwiftAgent
+      - package: PiSwift
+        product: PiSwiftAI
+      - package: MLXSwiftLM
+        product: MLXLLM
+      - package: MLXSwiftLM
+        product: MLXLMCommon
+      - package: SwiftTransformers
+        product: Tokenizers
+      # Connectors (remote MCP servers): pi's MCP client, streamable HTTP and OAuth.
+      - package: PiSwift
+        product: PiSwiftMCP
+    preBuildScripts:
+      - name: Build Codex Voice
+        script: '"$SRCROOT/../codex-voice/build.sh" build "$POKI_CODEX_RUST_TARGET"'
+        basedOnDependencyAnalysis: false
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: $(POKI_BUNDLE_ID)
+        # The app draws with the system's colours; the Live Activity keeps the website's blue (Site).
+        # POKI_SIRI_TOOLS: Siri AI may call Poki's actions as tools (@AppIntent(.tool)), which only
+        # the iOS 27.3 SDK knows. The IPA build (.github/actions/build-ipa) turns it on; any other
+        # build leaves it off and still builds.
+        POKI_SIRI_TOOLS_FLAG: ""
+        SWIFT_ACTIVE_COMPILATION_CONDITIONS: $(inherited) POKI_APP $(POKI_SIRI_TOOLS_FLAG)
+        # PokiLauncher: the Rust static library from native/launcher, built for aarch64-apple-ios
+        # before this project (see .github/workflows/ios-app.yml).
+        SWIFT_OBJC_BRIDGING_HEADER: Poki/Runtime/Poki-Bridging-Header.h
+        HEADER_SEARCH_PATHS: $(SRCROOT)/../launcher/include $(SRCROOT)/Poki/Native
+        # The XCTest libraries of the mounted developer disk image, loaded at run time (Poki/Native).
+        LD_RUNPATH_SEARCH_PATHS: $(inherited) @executable_path/Frameworks /System/Developer/usr/lib /System/Developer/Library/PrivateFrameworks /System/Developer/Library/Frameworks
+        POKI_CODEX_RUST_TARGET: aarch64-apple-ios
+        "POKI_CODEX_RUST_TARGET[sdk=iphonesimulator*]": aarch64-apple-ios-sim
+        LIBRARY_SEARCH_PATHS:
+          - $(SRCROOT)/../launcher/target/$(POKI_CODEX_RUST_TARGET)/release
+          - $(SRCROOT)/../../build/codex-voice/$(POKI_CODEX_RUST_TARGET)/target/$(POKI_CODEX_RUST_TARGET)/release
+        OTHER_LDFLAGS: [-lpoki_launcher, -lpoki_codex_voice, -lc++, -framework, Security, -framework, SystemConfiguration]
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
+  PokiTests:
+    type: bundle.unit-test
+    platform: iOS
+    sources: [PokiTests]
+    dependencies:
+      - target: Poki
+      - package: PokiCore
+      - package: PiSwift
+        product: PiSwiftAI
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: $(POKI_BUNDLE_ID).tests
+        GENERATE_INFOPLIST_FILE: YES
+        # @testable import Poki re-reads the app's bridging header, which includes the launcher's C
+        # header and Poki/Native's headers.
+        HEADER_SEARCH_PATHS: $(SRCROOT)/../launcher/include $(SRCROOT)/Poki/Native
+  PokiUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources: [PokiUITests]
+    dependencies:
+      - target: Poki
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: $(POKI_BUNDLE_ID).uitests
+        GENERATE_INFOPLIST_FILE: YES
+        TEST_TARGET_NAME: Poki
+  PokiWidgets:
+    type: app-extension
+    platform: iOS
+    sources:
+      - path: PokiWidgets
+      - path: Shared
+    info:
+      path: PokiWidgets/Info.plist
+      properties:
+        CFBundleDisplayName: Poki
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        PokiAppGroup: $(POKI_APP_GROUP)
+        CFBundleDevelopmentRegion: en
+        CFBundleLocalizations: [en, zh-Hans, zh-Hant]
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.widgetkit-extension
+        UIAppFonts: [AlloText-Regular.ttf, AlloText-Medium.ttf, AlloText-SemiBold.ttf, AlloText-Bold.ttf, AlloText-ExtraBold.ttf, AlloRounded-Medium.ttf, AlloRounded-SemiBold.ttf, AlloRounded-Bold.ttf, AlloRounded-ExtraBold.ttf, AlloRounded-Black.ttf]
+    entitlements:
+      path: PokiWidgets/PokiWidgets.entitlements
+      properties:
+        com.apple.security.application-groups: [$(POKI_APP_GROUP)]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: $(POKI_BUNDLE_ID).widgets
+
+schemes:
+  Poki:
+    build:
+      targets:
+        Poki: all
+        PokiWidgets: all
+        PokiTests: [test]
+        PokiUITests: [test]
+    run:
+      config: Debug
+    test:
+      config: Debug
+      targets: [PokiTests, PokiUITests]
+    archive:
+      config: Release
