@@ -224,7 +224,7 @@ struct WelcomeHello: View {
                 .position(x: art.word.midX, y: wordY)
                 .opacity(stage == .leaving || stage == .gone ? 0 : 1)
                 .accessibilityElement()
-                .accessibilityLabel(Text(verbatim: "Poki"))
+                .accessibilityLabel(Text(verbatim: "振华分身"))
                 .accessibilityAddTraits(.isHeader)
                 words
                     .frame(width: min(screen.width - 48, 440))

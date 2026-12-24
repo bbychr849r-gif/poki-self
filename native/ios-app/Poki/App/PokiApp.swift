@@ -25,6 +25,8 @@ struct PokiApp: App {
         // reads them; normal launches skip synchronous Keychain I/O and mirror off the main thread.
         AppIconStore.shared.deferSystemLookups = true
         SettingsVault.restoreAtLaunch()
+        // seed-provider.json 打进包里时：把百炼的自定义提供商 / 密钥 / 实时语音一次性写好。
+        Task { @MainActor in ProviderSeed.applyIfNeeded() }
         AppLocalization.publish()
         SettingsVault.watch()
         // Install history lock observers before any local or external agent can query the store.
