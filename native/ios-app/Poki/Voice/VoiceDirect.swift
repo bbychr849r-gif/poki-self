@@ -413,21 +413,26 @@ enum VoiceDirect {
     }
 
     /// Whether a provider's address is Alibaba Cloud Model Studio (DashScope), whose live voice answers on
-    /// its own WebRTC endpoint instead of OpenAI's client-secret flow.
+    /// its own WebRTC endpoint instead of OpenAI's client-secret flow. Model Studio's realtime models need
+    /// a workspace-bound host (`<workspace>.cn-beijing.maas.aliyuncs.com`); the plain DashScope host also counts.
     static func isDashScope(_ base: URL?) -> Bool {
-        guard let host = base?.host?.lowercased() else { return false }
-        return host == "dashscope.aliyuncs.com" || host.hasSuffix(".dashscope.aliyuncs.com")
+        guard let host = base?.host?.lowercased(), host.hasSuffix("aliyuncs.com") else { return false }
+        return host.contains("dashscope") || host.contains(".maas.")
     }
+
+    /// The workspace-bound host Model Studio's realtime models answer on (the account's default workspace).
+    static let dashScopeWorkspaceHost = "ws-5vlatfrad0jymskx.cn-beijing.maas.aliyuncs.com"
 
     /// Model Studio's WebRTC endpoint for one Realtime model: the SDP offer goes straight there, with the
     /// API key in the Authorization header, and the answer SDP comes back as plain text.
     static func dashScopeWebRTCURL(base: URL, model: String) -> URL {
         var components = URLComponents()
         components.scheme = "https"
-        components.host = base.host ?? "dashscope.aliyuncs.com"
+        let host = base.host?.lowercased() ?? ""
+        components.host = host.contains(".maas.") ? base.host : dashScopeWorkspaceHost
         components.path = "/api/v1/webrtc/realtime"
         components.queryItems = [URLQueryItem(name: "model", value: model)]
-        return components.url ?? URL(string: "https://dashscope.aliyuncs.com/api/v1/webrtc/realtime")!
+        return components.url ?? URL(string: "https://\(dashScopeWorkspaceHost)/api/v1/webrtc/realtime")!
     }
 
     /// The model a Model Studio live talk runs on: the chosen realtime model when it is one of the omni
