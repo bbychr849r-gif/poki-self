@@ -1688,7 +1688,12 @@ final class VoiceModel {
                         tools: VoiceDirect.geminiTools(macTools: macSnapshot)
                     )
                 }
-                try await link.connect(secret: secret, base: token.base.flatMap { URL(string: $0) }, microphone: microphone, direct: direct)
+                let baseURL = token.base.flatMap { URL(string: $0) }
+                try await link.connect(secret: secret, base: baseURL, microphone: microphone, direct: direct)
+                if VoiceDirect.isDashScope(baseURL), let account {
+                    // Model Studio takes the session over the data channel, after the connection opens.
+                    link.send(["type": "session.update", "session": VoiceDirect.dashScopeSession(account: account, storage: storage, macTools: macSnapshot)])
+                }
             }
         }
         do {
