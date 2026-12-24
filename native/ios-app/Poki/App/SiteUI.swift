@@ -5,7 +5,7 @@ import UIKit
 struct BearAvatar: View {
     var size: CGFloat
     var body: some View {
-        Image("Bear").resizable().scaledToFill().frame(width: size, height: size).clipShape(.circle)
+        ZhaFaceView(mood: .ready, side: size, round: true)
             .accessibilityHidden(true)
     }
 }

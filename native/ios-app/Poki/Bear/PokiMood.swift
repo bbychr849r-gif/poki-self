@@ -200,11 +200,8 @@ struct PokiAvatar: View {
     var mood: PokiMood = .ready
 
     var body: some View {
-        let shape = RoundedRectangle(cornerRadius: size * 0.28, style: .continuous)
-        PokiBear(mood: mood, small: size <= 64)
-            .frame(width: size, height: size)
-            .clipShape(shape)
-            .overlay(shape.strokeBorder(Tint.ring, lineWidth: 1))
+        // 振华分身：小头像也用主上的真人肖像（圆角方形，跟原来一样）。
+        ZhaFaceView(mood: mood, side: size, round: false)
     }
 }
 

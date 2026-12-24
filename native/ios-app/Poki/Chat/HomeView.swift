@@ -83,19 +83,9 @@ struct PokiPortrait: View {
     #endif
 
     private func portrait(_ mood: PokiMood) -> some View {
-        ZStack {
-            Circle().fill(Tint.portrait)
-            // The board's bear is 50 points in the 56-point circle, 6 points down, so the circle
-            // cuts it at the chest.
-            ModelBear(act: mood.act, side: side * 50 / 56, pokes: pokes) {
-                BlinkingFace(mood: mood, side: side * 50 / 56)
-            }
-            .frame(width: side * 50 / 56, height: side * 50 / 56)
-            .offset(y: side * 3 / 56)
-        }
-        .frame(width: side, height: side)
-        .clipShape(.circle)
-        .accessibilityHidden(true)
+        // 振华分身：换成主上的真人头像（ZhaFace）+ 呼吸/光环动效，替掉原来的 3D 小熊。
+        ZhaFaceView(mood: mood, side: side, round: true)
+            .frame(width: side, height: side)
     }
 }
 

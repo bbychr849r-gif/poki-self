@@ -187,21 +187,11 @@ struct StartHello: View {
 
     /// The calm, smiling bear (the Live Activity's Ready picture), cut out on a clear ground: no
     /// plate, no ring, no wave. The picture ends at the chest, so its lower edge fades into the page.
+    /// 振华分身：开场页也换成主上的真人头像（原来是那只小熊）。
     private func bear(side: CGFloat) -> some View {
-        Group {
-            if let path = Bundle.main.path(forResource: "ActivityBear-ready", ofType: "png"),
-               let picture = UIImage(contentsOfFile: path) {
-                Image(uiImage: picture).resizable().scaledToFit()
-            } else {
-                BlinkingFace(mood: .ready, side: side)
-            }
-        }
-        .frame(width: side, height: side)
-        .mask {
-            LinearGradient(stops: [.init(color: .black, location: 0), .init(color: .black, location: 0.8),
-                                   .init(color: .clear, location: 1)], startPoint: .top, endPoint: .bottom)
-        }
-        .accessibilityHidden(true)
+        ZhaFaceView(mood: .ready, side: side, round: true)
+            .frame(width: side, height: side)
+            .accessibilityHidden(true)
     }
 
     private func words(alignment: HorizontalAlignment) -> some View {
