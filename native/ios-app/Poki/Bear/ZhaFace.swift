@@ -43,7 +43,7 @@ struct ZhaFaceView: View {
             }
             .frame(width: side, height: side)
             .clipShape(shape)
-            .overlay(shape.strokeBorder(Tint.ring, lineWidth: 1))
+            .overlay(shape.stroke(Tint.ring, lineWidth: 1))
         }
         .accessibilityHidden(true)
     }
