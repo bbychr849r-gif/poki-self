@@ -56,16 +56,12 @@ enum PokiMood: String, CaseIterable {
     /// The image's own background: the bear sleeps on the night blue.
     var ground: Color { self == .paused ? Tint.night : Tint.blue }
 
-    static func image(_ mood: PokiMood, small: Bool) -> UIImage? {
-        UIImage(named: "ZhaFace") ?? UIImage(named: "ZhaFace.jpg")
-    }
+    static func image(_ mood: PokiMood, small: Bool) -> UIImage? { ZhaFaceView.face }
 
     /// The bear without its ground, for where it stands on the page itself: every face at 256 px, and
     /// at 768 px the five the home page shows. A stand-in keyed from the pictures above until the
     /// artwork comes with its own transparency (ESP-319).
-    static func cutout(_ mood: PokiMood, small: Bool) -> UIImage? {
-        UIImage(named: "ZhaFace") ?? UIImage(named: "ZhaFace.jpg")
-    }
+    static func cutout(_ mood: PokiMood, small: Bool) -> UIImage? { ZhaFaceView.face }
 }
 
 /// What the bear shows and says now.

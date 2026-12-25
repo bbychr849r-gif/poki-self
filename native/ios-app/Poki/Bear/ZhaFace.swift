@@ -15,10 +15,12 @@ struct ZhaFaceView: View {
     var side: CGFloat
     /// true = 正圆（首页 / 对话页的大头像），false = 圆角方（小头像，与 PokiAvatar 原样式一致）。
     var round: Bool = true
+    /// 首页 / 开场页的大头像为 true：背后加一圈随呼吸收放的柔光（小头像不要）。
+    var glow: Bool = true
 
     /// 真人肖像。先查资源目录，再查包内的 ZhaFace.jpg（写全扩展名）——
     /// 只写 `Image("ZhaFace")` 时取不到这张图，首页 / 开场页会是一片空白。
-    private static let face: UIImage? = {
+    static let face: UIImage? = {
         if let image = UIImage(named: "ZhaFace") { return image }
         if let image = UIImage(named: "ZhaFace.jpg") { return image }
         if let path = Bundle.main.path(forResource: "ZhaFace", ofType: "jpg"), let image = UIImage(contentsOfFile: path) { return image }
@@ -45,7 +47,7 @@ struct ZhaFaceView: View {
             let t = context.date.timeIntervalSinceReferenceDate
             let breath = 1 + 0.016 * sin(t * 2 * .pi / 3.4)
             ZStack {
-                if side >= 100 { halo(t: t) }
+                if glow, side >= 100 { halo(t: t) }
                 ZStack {
                     if let face = Self.face {
                         Image(uiImage: face)

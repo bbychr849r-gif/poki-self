@@ -3117,7 +3117,7 @@ final class VoiceModel {
             let reason = event["reason"] as? String ?? "the voice session ended"
             let message = (event["message"] as? String).flatMap { $0.isEmpty ? nil : $0 }
             closed(reason, session: number, confirmed: false, allowOpeningDictation: message == nil, lostMessage: message, note: message)
-        case "session.created", "session.started":
+        case "session.created", "session.started", "session.updated":
             if type == "session.created", !usesLive {
                 let audio = (event["session"] as? [String: Any])?["audio"] as? [String: Any]
                 let detection = (audio?["input"] as? [String: Any])?["turn_detection"] as? [String: Any]

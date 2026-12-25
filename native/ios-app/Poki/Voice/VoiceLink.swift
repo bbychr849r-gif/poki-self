@@ -81,6 +81,9 @@ final class VoiceLink: NSObject, VoiceConnection, RTCPeerConnectionDelegate, RTC
     private let onClosed: @MainActor (String) -> Void
     private var peer: RTCPeerConnection?
     private var channel: RTCDataChannel?
+    /// Model Studio 自己开的 "txt" 通道：事件从这里来。要自己强持有——
+    /// 对端开的 RTCDataChannel 包装对象没人留引用，didOpen 一返回就释放，一条消息也收不到。
+    private var serverChannel: RTCDataChannel?
     @MainActor private var localAudioTrack: RTCAudioTrack?
     @MainActor private var localAudioSender: RTCRtpSender?
     @MainActor private var holdsAudioSession = false
@@ -474,8 +477,10 @@ final class VoiceLink: NSObject, VoiceConnection, RTCPeerConnectionDelegate, RTC
         localAudioSender = nil
         localAudioTrack = nil
         channel?.close()
+        serverChannel?.close()
         peer?.close()
         channel = nil
+        serverChannel = nil
         peer = nil
         openingCapture = nil
         // An interruption can make the session inactive before we give up our activation.
@@ -564,8 +569,12 @@ final class VoiceLink: NSObject, VoiceConnection, RTCPeerConnectionDelegate, RTC
     func peerConnection(_ peerConnection: RTCPeerConnection, didRemove candidates: [RTCIceCandidate]) {}
     func peerConnection(_ peerConnection: RTCPeerConnection, didOpen dataChannel: RTCDataChannel) {
         // Model Studio sends its events on a channel the server opens itself ("txt"); the ones Poki sends
-        // go on the channel Poki opened ("oai-events").
-        if lock.withLock({ dashScope }) { dataChannel.delegate = self }
+        // go on the channel Poki opened ("oai-events"). Keep a strong reference: the wrapper of a
+        // server-opened channel is not held anywhere else, and without it the channel dies right after
+        // this callback, so no event (not even session.created) ever arrives.
+        guard lock.withLock({ dashScope }) else { return }
+        dataChannel.delegate = self
+        lock.withLock { serverChannel = dataChannel }
     }
 }
 

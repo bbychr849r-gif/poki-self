@@ -60,6 +60,8 @@ struct PokiPortrait: View {
     var side: CGFloat = HomeMotion.avatar
     /// Counts the taps on the picture.
     var pokes = 0
+    /// 首页大头像的那圈柔光。
+    var glow = false
 
     var body: some View {
         #if DEBUG
@@ -84,7 +86,7 @@ struct PokiPortrait: View {
 
     private func portrait(_ mood: PokiMood) -> some View {
         // 振华分身：换成主上的真人头像（ZhaFace）+ 呼吸/光环动效，替掉原来的 3D 小熊。
-        ZhaFaceView(mood: mood, side: side, round: true)
+        ZhaFaceView(mood: mood, side: side, round: true, glow: glow)
             .frame(width: side, height: side)
     }
 }
@@ -102,7 +104,7 @@ struct PokiPicture: View {
 
     var body: some View {
         let dark = scheme == .dark
-        PokiPortrait(mood: mood, side: HomeMotion.homeAvatar, pokes: pokes)
+        PokiPortrait(mood: mood, side: HomeMotion.homeAvatar, pokes: pokes, glow: side >= 100)
             .scaleEffect(side / HomeMotion.homeAvatar)
             .frame(width: side, height: side)
             .shadow(color: dark ? Color(hex: 0x3C8DFF).opacity(0.35) : Color(hex: 0x0177FD).opacity(0.18), radius: dark ? 8 : 7, y: 4)
