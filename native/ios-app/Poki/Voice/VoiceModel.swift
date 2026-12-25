@@ -2538,7 +2538,7 @@ final class VoiceModel {
             link.send(note(liveCarryOver(turns)))
             return
         }
-        let said = turns.map { "\($0.role == .you ? "User" : "Poki"): \($0.text)" }.joined(separator: "\n")
+        let said = turns.map { "\($0.role == .you ? "User" : "振华分身"): \($0.text)" }.joined(separator: "\n")
         link.send(note("This continues a conversation from a few minutes ago. What was said, oldest first. Use it only as context for what the user says next; do not answer or repeat it.\n" + said))
     }
 

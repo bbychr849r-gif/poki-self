@@ -455,7 +455,7 @@ final class FastVoiceTranscriber {
     static let defaultEndpointSensitivity = -0.25
     /// Common app and feature names biased via Soniox `context.terms` in the initial WebSocket config.
     static let defaultContextTerms: [String] = [
-        "Poki",
+        "振华分身",
         "小红书",
         "微信",
         "大众点评",

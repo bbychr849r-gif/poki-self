@@ -342,7 +342,7 @@ struct ActionLogView: View {
                 Menu {
                     Picker("Asked By", selection: $who) {
                         Text("Everyone").tag(String?.none)
-                        Text("Poki").tag(String?.some(""))
+                        Text("振华分身").tag(String?.some(""))
                         ForEach(agents, id: \.self) { Text(verbatim: $0).tag(String?.some($0)) }
                     }
                 } label: {
@@ -358,7 +358,7 @@ struct ActionLogView: View {
 
     private func title(_ run: ActionLog.Run) -> String {
         if run.entries.first?.kind == .observing { return AppLocalization.text("Screen History") }
-        return run.session.flatMap { SessionStore.shared.session($0)?.name } ?? run.caller ?? "Poki"
+        return run.session.flatMap { SessionStore.shared.session($0)?.name } ?? run.caller ?? "振华分身"
     }
 
     /// The words of an entry: a step's own, or an observing change's name.

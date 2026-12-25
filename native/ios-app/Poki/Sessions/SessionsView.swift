@@ -72,7 +72,7 @@ struct SessionsView: View {
             Image("PokiIcon").resizable().scaledToFit().frame(width: iconSide, height: iconSide)
                 .clipShape(RoundedRectangle(cornerRadius: iconSide * 0.225, style: .continuous))
                 .accessibilityHidden(true)
-            Text(verbatim: "Poki").font(Prominent.font(size: 28, relativeTo: .title, .bold)).foregroundStyle(Color(.label))
+            Text(verbatim: "振华分身").font(Prominent.font(size: 28, relativeTo: .title, .bold)).foregroundStyle(Color(.label))
                 .accessibilityAddTraits(.isHeader)
             Spacer()
         }

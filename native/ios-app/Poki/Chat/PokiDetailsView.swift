@@ -719,7 +719,7 @@ private struct PokiNameRow: View {
             .overlay(Circle().strokeBorder(Tint.ring, lineWidth: 1))
             .padding(.vertical, SettingsRowMetrics.iconLineInset)
             .accessibilityHidden(true)
-            Text(verbatim: "Poki").font(.allo(.body, .semibold)).foregroundStyle(Color(.label))
+            Text(verbatim: "振华分身").font(.allo(.body, .semibold)).foregroundStyle(Color(.label))
                 .accessibilityAddTraits(.isHeader)
             HStack(spacing: 6) {
                 Circle().fill(mood.dot).frame(width: 7, height: 7).accessibilityHidden(true)

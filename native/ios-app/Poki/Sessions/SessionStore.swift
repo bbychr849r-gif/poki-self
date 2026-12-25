@@ -174,9 +174,9 @@ struct SavedSession: Codable, Identifiable, Equatable {
     var name: String {
         if let customName, !customName.isEmpty { return customName }
         switch kind {
-        case .poki: return autoName ?? (title == AppLocalization.text(LocalizedStringResource("New conversation")) ? "Poki" : String(title.prefix(40)))
+        case .poki: return autoName ?? (title == AppLocalization.text(LocalizedStringResource("New conversation")) ? "振华分身" : String(title.prefix(40)))
         case .agent: return client ?? AppLocalization.text(LocalizedStringResource("An agent"))
-        case .handoff: return autoName.map { "\(client ?? AppLocalization.text(LocalizedStringResource("An agent"))), \($0)" } ?? "\(client ?? AppLocalization.text(LocalizedStringResource("An agent"))) → Poki"
+        case .handoff: return autoName.map { "\(client ?? AppLocalization.text(LocalizedStringResource("An agent"))), \($0)" } ?? "\(client ?? AppLocalization.text(LocalizedStringResource("An agent"))) → 振华分身"
         case .voice: return autoName ?? (title.isEmpty ? AppLocalization.text(LocalizedStringResource("Voice chat")) : String(title.prefix(40)))
         }
     }

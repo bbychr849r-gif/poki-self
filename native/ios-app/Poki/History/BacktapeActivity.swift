@@ -29,7 +29,7 @@ enum BacktapeActivity {
     }
 
     /// Who worked: Poki for its own chat, or the outside agent by its name.
-    static func name(_ by: String) -> String { by.isEmpty ? "Poki" : by }
+    static func name(_ by: String) -> String { by.isEmpty ? "振华分身" : by }
 }
 
 extension HistorySpan {

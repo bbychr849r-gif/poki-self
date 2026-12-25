@@ -209,7 +209,7 @@ struct MemorySourceValue: View {
                     if let session = heard.session, let url = URL(string: "poki://session/\(session)") { openURL(url) }
                 } label: {
                     HStack(spacing: 4) {
-                        Text("\(heard.app.map(MemoryFormat.appName) ?? "Poki"), \(MemoryFormat.moment(heard.at))")
+                        Text("\(heard.app.map(MemoryFormat.appName) ?? "振华分身"), \(MemoryFormat.moment(heard.at))")
                         Image(systemName: "chevron.right").font(.system(size: 12, weight: .semibold))
                     }
                     .font(.allo(.subheadline))
@@ -797,7 +797,7 @@ struct MemoryChangeRow: View {
 
     private var actor: LocalizedStringKey {
         switch change.actor {
-        case .poki: "Poki"
+        case .poki: "振华分身"
         case .dream: "Dream"
         case .owner: "You"
         }
