@@ -2216,7 +2216,10 @@ final class AppModel {
         talkStoppedByOwner = false
         lastVoiceEndedUptime = ProcessInfo.processInfo.systemUptime
         // Keep a healthy in-process session warm for Fast Voice turns until explicit Stop or idle timeout.
-        if !stoppedByOwner, voice.fastVoiceEnabled, automationPath == .inProcess, hasOpenInProcessSession, !ownerPaused {
+        // On iOS 27 (idleSessionPolicy == .close) do NOT keep it warm: the XCTest session keeps
+        // iOS's "Automation Running" banner up, so close it as soon as the talk ends.
+        if !stoppedByOwner, voice.fastVoiceEnabled, automationPath == .inProcess, hasOpenInProcessSession, !ownerPaused,
+           idleSessionPolicy == .pauseAutomation {
             lastAgentActivity = Date()
             // Fast Voice runs on an isolated trusted path (`owner-fast-voice`) that never writes
             // task origin, approvals, or handoffs; ending a turn only clears its own screenshots.
