@@ -144,8 +144,6 @@ struct PokiFlight: View {
     var tap: () -> Void
     var openModel: () -> Void = {}
     var openCustomization: (() -> Void)? = nil
-    /// 集群 · 手机端（聊 / 台 / 干）
-    var openCluster: (() -> Void)? = nil
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
@@ -271,6 +269,7 @@ struct ChatTopBar: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     /// Taps on New Conversation on the home page, for a light tap in the hand.
     @State private var homeTaps = 0
+    @State private var clusterOpen = false
 
     var body: some View {
         ZStack(alignment: .top) {
@@ -286,14 +285,12 @@ struct ChatTopBar: View {
                         }
                 }
                 Spacer(minLength: 8)
-                if let openCluster {
-                    Button(action: openCluster) { glyph("square.grid.2x2") }
-                        .buttonStyle(.plain)
-                        .glassSurface(in: Circle(), interactive: true)
-                        .accessibilityLabel(Text("集群"))
-                        .accessibilityIdentifier("chat.cluster")
-                        .accessibilityShowsLargeContentViewer { Label("集群", systemImage: "square.grid.2x2") }
-                }
+                Button { clusterOpen = true } label: { glyph("square.grid.2x2") }
+                    .buttonStyle(.plain)
+                    .glassSurface(in: Circle(), interactive: true)
+                    .accessibilityLabel(Text("集群"))
+                    .accessibilityIdentifier("chat.cluster")
+                    .accessibilityShowsLargeContentViewer { Label("集群", systemImage: "square.grid.2x2") }
                 Button {
                     if home { homeTaps += 1 }
                     newConversation()
@@ -322,6 +319,7 @@ struct ChatTopBar: View {
         .frame(maxWidth: 720)
         // A bar's controls stop growing where the system's bars do.
         .dynamicTypeSize(...DynamicTypeSize.xxLarge)
+        .fullScreenCover(isPresented: $clusterOpen) { ClusterWebScreen() }
     }
 
     private func glyph(_ symbol: String, dim: Bool = false) -> some View {
