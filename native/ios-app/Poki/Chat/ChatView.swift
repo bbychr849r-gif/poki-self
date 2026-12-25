@@ -43,6 +43,7 @@ struct ChatView: View {
     /// The taps on Poki's picture, for the bear to answer.
     @State private var pokes = 0
     @State private var customizationOpen = false
+    @State private var clusterOpen = false
     @Environment(\.bearCovered) private var bearCovered
 
     private func tapPoki() {
@@ -196,10 +197,12 @@ struct ChatView: View {
             if !bare {
                 ChatTopBar(status: status, home: home, busy: busy, openThreads: openThreads,
                            newConversation: { if home { restarts += 1 } else { chat.newConversation() } },
-                           openDetails: tapPoki, openModel: openModel, openCustomization: openCustomization)
+                           openDetails: tapPoki, openModel: openModel, openCustomization: openCustomization,
+                           openCluster: { clusterOpen = true })
                     .logStartupAppearance(.topBar)
             }
         }
+        .fullScreenCover(isPresented: $clusterOpen) { ClusterWebScreen() }
         .bottomBar(softEdge: true) {
             if !bare { VStack(spacing: 8) {
                 asks

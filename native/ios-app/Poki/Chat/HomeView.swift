@@ -144,6 +144,8 @@ struct PokiFlight: View {
     var tap: () -> Void
     var openModel: () -> Void = {}
     var openCustomization: (() -> Void)? = nil
+    /// 集群 · 手机端（聊 / 台 / 干）
+    var openCluster: (() -> Void)? = nil
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
@@ -284,6 +286,14 @@ struct ChatTopBar: View {
                         }
                 }
                 Spacer(minLength: 8)
+                if let openCluster {
+                    Button(action: openCluster) { glyph("square.grid.2x2") }
+                        .buttonStyle(.plain)
+                        .glassSurface(in: Circle(), interactive: true)
+                        .accessibilityLabel(Text("集群"))
+                        .accessibilityIdentifier("chat.cluster")
+                        .accessibilityShowsLargeContentViewer { Label("集群", systemImage: "square.grid.2x2") }
+                }
                 Button {
                     if home { homeTaps += 1 }
                     newConversation()
