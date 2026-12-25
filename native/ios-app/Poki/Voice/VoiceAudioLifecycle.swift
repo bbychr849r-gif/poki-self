@@ -218,7 +218,9 @@ struct VoiceBackgroundIdlePolicy: Sendable {
             return .closeAfter(delay: delay, reason: "no opening speech arrived in the background")
         }
         if hasCompletedTurn {
-            return .closeImmediately(reason: "background voice turn completed")
+            // 主上定（12-25）：聆听要持久——一轮答完不立刻收麦，后台再听 2 分钟，
+            // 用户下一句接着听；真长时间不开口（且无事件 keepOpen）才结束。
+            return .closeAfter(delay: .seconds(120), reason: "background voice turn completed, no follow-up")
         }
         return .closeImmediately(reason: "voice session idle in the background")
     }
