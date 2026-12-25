@@ -596,6 +596,7 @@ final class Dictation: NSObject, AVSpeechSynthesizerDelegate {
               recognizer.supportsOnDeviceRecognition else { return "" }
         let request = SFSpeechAudioBufferRecognitionRequest()
         request.requiresOnDeviceRecognition = true
+        request.contextualStrings = SpeechContextHints.phrases
         request.shouldReportPartialResults = false
         let (results, continuation) = AsyncThrowingStream<String, Error>.makeStream()
         let recognition = recognizer.recognitionTask(with: request) { result, error in
@@ -631,6 +632,7 @@ final class Dictation: NSObject, AVSpeechSynthesizerDelegate {
         let request = SFSpeechAudioBufferRecognitionRequest()
         request.shouldReportPartialResults = true
         if recognizer.supportsOnDeviceRecognition { request.requiresOnDeviceRecognition = true }
+        request.contextualStrings = SpeechContextHints.phrases
         self.request = request
         let input = engine.inputNode
         input.removeTap(onBus: 0)

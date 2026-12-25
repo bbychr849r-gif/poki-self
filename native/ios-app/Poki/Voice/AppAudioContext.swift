@@ -92,6 +92,7 @@ enum AppAudioContext {
         let request = SFSpeechAudioBufferRecognitionRequest()
         request.requiresOnDeviceRecognition = true
         request.shouldReportPartialResults = false
+        request.contextualStrings = SpeechContextHints.phrases
         let results = AsyncThrowingStream<String, Error> { continuation in
             let task = recognizer.recognitionTask(with: request) { result, error in
                 if let result, result.isFinal {

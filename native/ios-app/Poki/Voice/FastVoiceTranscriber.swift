@@ -2,6 +2,15 @@ import AVFoundation
 import Foundation
 import Speech
 
+/// 专名提示：给系统听写（SFSpeechRecognizer）的 contextualStrings，提升集群/常用专名的命中率。
+enum SpeechContextHints {
+    static let phrases: [String] = [
+        "振华分身", "振华", "爱马仕", "小马仕", "小仕仕", "经方一号", "钦天监一号", "超级管道", "算力机二号",
+        "指印咖啡", "大众点评", "美团外卖", "小红书", "微信", "飞书", "闲鱼", "淘宝", "支付宝",
+        "高德地图", "滴滴", "百度地图", "携程", "天猫", "京东", "拼多多", "抖音", "哔哩哔哩",
+    ]
+}
+
 enum FastVoiceTranscriberError: LocalizedError, Equatable {
     case microphonePermissionDenied
     case speechPermissionDenied
@@ -184,6 +193,7 @@ final class AppleFastVoiceSystemRecognizerTransport: FastVoiceSystemRecognizerTr
         request.shouldReportPartialResults = true
         // Strictly enforce on-device recognition; never fall back to cloud upload.
         request.requiresOnDeviceRecognition = true
+        request.contextualStrings = SpeechContextHints.phrases
         self.request = request
         self.recognitionTask = Self.startTask(
             recognizer: recognizer,
