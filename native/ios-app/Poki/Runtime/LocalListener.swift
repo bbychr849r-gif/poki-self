@@ -19,6 +19,12 @@ final class LocalListener: @unchecked Sendable {
     private let lock = NSLock()
     /// Guarded by `lock`: `start` and `stop` run on the caller's thread, a failure on `queue`.
     private var listener: NWListener?
+    /// Guarded by `lock`: a start was asked for and no stop came since. A listener that fails is
+    /// made again by itself — it failed once (POSIX 53, after the phone's Wi-Fi changed) and then
+    /// stayed off until the owner left the app and opened it again.
+    private var wanted = false
+    private var wantedName = ""
+    private var retryWaiting = false
     var isListening: Bool { lock.withLock { listener?.state == .ready } }
     private let serve: @Sendable (WebSocketConnection, LocalTransport) async -> Void
     private let log: @Sendable (String) -> Void
@@ -30,7 +36,13 @@ final class LocalListener: @unchecked Sendable {
 
     /// Starts listening; `name` is the Bonjour name computers see (the phone's name).
     func start(name: String) {
+        lock.withLock { wanted = true; wantedName = name }
+        begin()
+    }
+
+    private func begin() {
         guard lock.withLock({ listener == nil }) else { return }
+        let name = lock.withLock { wantedName }
         do {
             let tcp = NWProtocolTCP.Options()
             tcp.noDelay = true
@@ -48,6 +60,7 @@ final class LocalListener: @unchecked Sendable {
                     // A failed listener never listens again: it is let go so the next start makes a new one.
                     listener?.cancel()
                     self?.forget(listener)
+                    self?.retryAfterFailure()
                 default: break
                 }
             }
@@ -59,11 +72,30 @@ final class LocalListener: @unchecked Sendable {
     }
 
     func stop() {
+        lock.withLock { wanted = false; retryWaiting = false }
         let stopped = lock.withLock { () -> NWListener? in
             defer { listener = nil }
             return listener
         }
         stopped?.cancel()
+    }
+
+    /// After a failure the listener is made again a moment later, as long as nobody called stop():
+    /// the owner's phone stays reachable to computers without leaving and opening the app.
+    private func retryAfterFailure() {
+        let scheduled = lock.withLock { () -> Bool in
+            guard wanted, !retryWaiting else { return false }
+            retryWaiting = true
+            return true
+        }
+        guard scheduled else { return }
+        queue.asyncAfter(deadline: .now() + 2) { [weak self] in
+            guard let self else { return }
+            self.lock.withLock { self.retryWaiting = false }
+            guard self.lock.withLock({ self.wanted }) else { return }
+            self.log("local listener starts again after a failure")
+            self.begin()
+        }
     }
 
     /// Lets go of `failed` if it is still the current listener (a newer one is kept).
