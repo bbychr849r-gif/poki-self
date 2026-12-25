@@ -15,7 +15,7 @@ enum HomeMotion {
     static let avatar: CGFloat = 56
     /// The side of Poki's picture over the greeting on the home page (board 头像位置 丙), 16 points
     /// above the greeting.
-    static let homeAvatar: CGFloat = 80
+    static let homeAvatar: CGFloat = 128
     static let button: CGFloat = 48
     private static let fade = Animation.easeInOut(duration: 0.2)
     /// The two rows of suggestions, in points a second: positive goes left, negative right. Slow, and
@@ -416,8 +416,15 @@ enum HomeIdea {
 /// from 5, afternoon from 11, evening from 18, late from 23), and what Poki should do under it.
 enum HomeGreeting {
     /// The two lines as VoiceOver reads them: the hello and the question, as one sentence.
+    /// 叫上名字的问候：「下午好，振华」/「Good afternoon, Zhenhua」。
+    static func salutation(at date: Date = .now) -> String {
+        let hello = hello(at: date)
+        guard AppLocalization.language.hasPrefix("zh") else { return hello }
+        return hello + "振华"
+    }
+
     static func spoken(at date: Date = .now) -> String {
-        let first = hello(at: date)
+        let first = salutation(at: date)
         return first + (first.hasSuffix("，") ? "" : " ") + ask
     }
 
@@ -446,14 +453,14 @@ struct HomeGreetingView: View {
     var body: some View {
         let dark = scheme == .dark
         VStack(spacing: 0) {
-            Text(verbatim: HomeGreeting.hello(at: date))
+            Text(verbatim: HomeGreeting.salutation(at: date))
                 .foregroundStyle(dark ? Color(hex: 0xF4F4F1) : Color(hex: 0x111110))
             Text(verbatim: HomeGreeting.ask)
                 .foregroundStyle(dark ? Color(hex: 0x8D8D87) : Color(hex: 0x6F6F69))
                 .fixedSize(horizontal: false, vertical: true)
         }
-        .font(Prominent.font(size: 28, relativeTo: .title, .bold))
-        .tracking(-0.3 * size / 28)
+        .font(Prominent.font(size: 32, relativeTo: .title, .bold))
+        .tracking(-0.35 * size / 32)
         .multilineTextAlignment(.center)
         // Read as one sentence: in Chinese the hello's comma runs on into the question.
         .accessibilityElement(children: .ignore)
@@ -542,7 +549,6 @@ struct HomePage<Footer: View>: View {
     }
 
     private func content(inset: CGFloat, height: CGFloat, scrolls: Bool) -> some View {
-        let showPills = !writing && !editorTyping
         return VStack(spacing: 0) {
             VStack(spacing: 12) {
                 // Poki's picture, 16 points over the greeting (board 头像位置 丙); the chat draws it here.
@@ -563,29 +569,9 @@ struct HomePage<Footer: View>: View {
             .animation(reduceMotion ? nil : HomeMotion.lift, value: writing)
 
             Spacer(minLength: 24)
-            if scrolls, showPills {
-                pillsStack(visible: true)
-                    // They go and come back with the keyboard, on its own curve: a fade, a slight scale
-                    // and a small drop toward the field (the owner, Nov 21 2026: they jumped).
-                    .transition(reduceMotion ? .opacity : .opacity.combined(with: .scale(scale: 0.96, anchor: .bottom)).combined(with: .offset(y: 10)))
-            }
             Spacer().frame(height: 34)
         }
         .frame(maxWidth: .infinity, minHeight: height)
-        .overlay(alignment: .bottom) {
-            if !scrolls {
-                // Keep MarqueeScrollViews mounted across keyboard open/dismiss on the regular
-                // portrait layout so dismissing the keyboard never rebuilds 24 pill views on frame 0.
-                pillsStack(visible: showPills)
-                    .padding(.bottom, 34)
-                    .opacity(showPills ? 1 : 0)
-                    .scaleEffect(showPills || reduceMotion ? 1 : 0.96, anchor: .bottom)
-                    .offset(y: showPills || reduceMotion ? 0 : 10)
-                    .allowsHitTesting(showPills)
-                    .accessibilityHidden(!showPills)
-                    .animation(reduceMotion ? .easeInOut(duration: 0.2) : HomeMotion.lift, value: showPills)
-            }
-        }
     }
 
     private func pillsStack(visible: Bool) -> some View {

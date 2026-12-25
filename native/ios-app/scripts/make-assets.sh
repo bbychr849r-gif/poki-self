@@ -26,6 +26,10 @@ echo '{"images":[{"filename":"icon-1024.png","idiom":"universal","platform":"ios
 mkdir -p "$APP/AccentColor.colorset"
 echo '{"colors":[{"idiom":"universal","color":{"color-space":"srgb","components":{"red":"0x20","green":"0x84","blue":"0xFD","alpha":"1.000"}}}],"info":{"version":1,"author":"poki"}}' > "$APP/AccentColor.colorset/Contents.json"
 bear "$APP"
+# 振华分身：主上的真人头像（Poki/Bear/ZhaFace.jpg）作为具名图片 ZhaFace，首页 / 开场页 / 小头像都用它。
+mkdir -p "$APP/ZhaFace.imageset"
+cp "$HERE/Poki/Bear/ZhaFace.jpg" "$APP/ZhaFace.imageset/ZhaFace.jpg"
+echo '{"images":[{"filename":"ZhaFace.jpg","idiom":"universal"}],"info":{"version":1,"author":"poki"}}' > "$APP/ZhaFace.imageset/Contents.json"
 # The app icon as a picture for the app's own pages (the conversations' header), small: 64 points at 3x.
 mkdir -p "$APP/PokiIcon.imageset"
 sips -Z 192 "$ICON" --out "$APP/PokiIcon.imageset/icon@3x.png" >/dev/null
