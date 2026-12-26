@@ -6,6 +6,7 @@ struct VoiceView: View {
     var close: (() -> Void)?
     var embedded = false
     @State private var fastVoiceEnabled = FastVoiceSettings.isEnabled
+    @State private var wakeWordEnabled = WakeWordMonitor.shared.enabled
     @AppStorage(FieldDictation.buttonKey) private var dictationButton = FieldDictation.buttonShown
     @State private var modelVersion = ModelKeys.saved
     @State private var pickingModel: ModelUse?
@@ -61,7 +62,10 @@ struct VoiceView: View {
         .scrollDismissesKeyboard(.interactively)
         .navigationTitle(AppLocalization.text("Voice Interaction"))
         .navigationBarTitleDisplayMode(.inline)
-        .onAppear { fastVoiceEnabled = FastVoiceSettings.isEnabled(in: app.storage) }
+        .onAppear {
+            fastVoiceEnabled = FastVoiceSettings.isEnabled(in: app.storage)
+            wakeWordEnabled = WakeWordMonitor.shared.enabled
+        }
         .onReceive(NotificationCenter.default.publisher(for: ModelKeys.changed)) { _ in modelVersion = ModelKeys.saved }
         .sheet(item: $pickingModel) { use in
             VoiceModelChoices(use: use, storage: app.storage)
@@ -152,6 +156,17 @@ struct VoiceView: View {
     private var preferences: some View {
         @Bindable var voice = voice
         return group("Input and Shortcuts") {
+            Toggle(isOn: $wakeWordEnabled) { SettingsLabel("Voice Wake", systemImage: "waveform") }
+                .padding(.horizontal, 16).padding(.vertical, 10)
+                .accessibilityIdentifier("voice.wake")
+                .onChange(of: wakeWordEnabled) { _, on in WakeWordMonitor.shared.enabled = on }
+            if wakeWordEnabled {
+                Text("Say “振华” to start talking. Listens only while Poki is open.")
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .settingsFooter()
+                    .padding(.horizontal, 16).padding(.bottom, 10)
+            }
+            VoiceRowDivider()
             Toggle(isOn: $dictationButton) { SettingsLabel("Dictation Button in Message Field", systemImage: "mic.fill") }
                 .padding(.horizontal, 16).padding(.vertical, 10)
                 .accessibilityIdentifier("voice.dictationButton")

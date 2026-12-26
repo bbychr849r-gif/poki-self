@@ -56312,6 +56312,50 @@
           }
         }
       }
+    },
+    "Voice Wake": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Voice Wake"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "语音唤醒"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "語音喚醒"
+          }
+        }
+      }
+    },
+    "Say “振华” to start talking. Listens only while Poki is open.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Say “振华” to start talking. Listens only while Poki is open."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "说「振华」即可开始对话。只在 Poki 开着时监听。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "說「振華」即可開始對話。只在 Poki 開著時監聽。"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

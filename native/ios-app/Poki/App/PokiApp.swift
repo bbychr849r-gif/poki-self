@@ -334,6 +334,23 @@ struct RootView: View {
                 openDetails([DetailsRoute.screenHistorySettings])
             }
             .onChange(of: scenePhase) { takeEntry() }
+            // 语音唤醒（4013）：说「振华」走和点开 Talk 一样的入口。
+            .modifier(WakeWordGate(active: wakeWordAllowed, background: model.background, onWake: { wakeWordHeard() }))
+    }
+
+    /// 语音唤醒只在 Poki 闲的时候听：引导页、配对、聊天任务在跑、语音已经在用时都不听。
+    private var wakeWordAllowed: Bool {
+        !welcoming && !model.pairingUnderWay && !chat.running
+            && ChatModel.delegatedBusy == nil && !model.voice.isOn
+    }
+
+    /// 听到「振华」：等同点开 Talk 的入口（`openLiveVoice`）。没有可用的实时语音、或者已经不在听，就什么也不做。
+    private func wakeWordHeard() {
+        guard scenePhase == .active, wakeWordAllowed, model.voice.canTalkLive else { return }
+        AppLog.shared.add("voice", "wake word opened live voice")
+        if whatsNewOpen { whatsNewOpen = false }
+        detailsOpen = false
+        openLiveVoice()
     }
 
     private var profilePage: some View {

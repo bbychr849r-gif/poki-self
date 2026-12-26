@@ -2400,11 +2400,14 @@ final class FieldDictation {
                 self.text = heard
             }
             model.background.pauseAudio()
+            // 语音唤醒（4013）先让出麦克风，听写完再收回。
+            WakeWordMonitor.shared.hold("dictation")
             do {
                 try engine.listen()
                 self.engine = engine
                 on = true
             } catch {
+                WakeWordMonitor.shared.release("dictation")
                 model.background.resumeAudio()
                 problem = error.localizedDescription
             }
@@ -2423,6 +2426,7 @@ final class FieldDictation {
         on = false
         self.engine = nil
         engine.cancel()
+        WakeWordMonitor.shared.release("dictation")
         if !model.voice.isOn {
             model.background.resumeAudio()
         }
