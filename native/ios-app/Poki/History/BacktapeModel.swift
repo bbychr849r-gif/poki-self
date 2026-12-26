@@ -63,14 +63,15 @@ final class BacktapeModel {
                     "vocab.json", "tokenizer.json", "model.safetensors"],
             sizes: [3_113, 1_139, 7_755, 81_722, 6_722_759, 19_989_343, 1_722_271_785]
         ),
-        // 4014: MiniCPM5-1B (OpenBMB, Apache 2.0) — 1B-class SOTA on-device model, 128K context,
-        // 4-bit MLX. Added because the owner saw it on a video (2026-12-26); same slot as Qwen.
+        // 4015: MiniCPM5-1B 无限制版 —— huihui-ai 的 abliterated 权重（去掉拒答），再转成标准
+        // 4-bit MLX（mlx-lm 0.31.2，per-tensor 统一 4bit，和官方 mlx-community 那一份同样的文件形状）。
+        // 主上要的是无限制版本，官方 mlx-community/MiniCPM5-1B-4bit 就不列了。
         Choice(
-            id: "minicpm5", name: "MiniCPM5 1B", repo: "mlx-community/MiniCPM5-1B-4bit",
-            revision: "36447e84d28c57588a6e91907675e44afe54ab00",
+            id: "minicpm5", name: "MiniCPM5 1B 无限制", repo: "usermma/Huihui-MiniCPM5-1B-abliterated-mlx-4Bit",
+            revision: "b43c5f5e1777455a8fb4c2456126ed93d8eb6892",
             files: ["config.json", "generation_config.json", "chat_template.jinja", "model.safetensors.index.json",
                     "tokenizer.json", "tokenizer_config.json", "model.safetensors"],
-            sizes: [886, 213, 9_062, 39_380, 9_894_271, 460, 608_026_621]
+            sizes: [886, 213, 9_062, 39_380, 9_894_271, 431, 608_026_643]
         ),
     ]
 
