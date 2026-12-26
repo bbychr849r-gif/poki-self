@@ -63,6 +63,15 @@ final class BacktapeModel {
                     "vocab.json", "tokenizer.json", "model.safetensors"],
             sizes: [3_113, 1_139, 7_755, 81_722, 6_722_759, 19_989_343, 1_722_271_785]
         ),
+        // 4014: MiniCPM5-1B (OpenBMB, Apache 2.0) — 1B-class SOTA on-device model, 128K context,
+        // 4-bit MLX. Added because the owner saw it on a video (2026-12-26); same slot as Qwen.
+        Choice(
+            id: "minicpm5", name: "MiniCPM5 1B", repo: "mlx-community/MiniCPM5-1B-4bit",
+            revision: "36447e84d28c57588a6e91907675e44afe54ab00",
+            files: ["config.json", "generation_config.json", "chat_template.jinja", "model.safetensors.index.json",
+                    "tokenizer.json", "tokenizer_config.json", "model.safetensors"],
+            sizes: [886, 213, 9_062, 39_380, 9_894_271, 460, 608_026_621]
+        ),
     ]
 
     /// The picked model. Picking another removes the files of the one before, so only one is kept.
