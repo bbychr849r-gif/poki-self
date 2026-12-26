@@ -345,8 +345,9 @@ struct RootView: View {
     }
 
     /// 听到「振华」：等同点开 Talk 的入口（`openLiveVoice`）。没有可用的实时语音、或者已经不在听，就什么也不做。
+    /// 4014: 不再要求 scenePhase == .active —— Poki 在后台（比如小红书里）喊「振华」也要能叫回来。
     private func wakeWordHeard() {
-        guard scenePhase == .active, wakeWordAllowed, model.voice.canTalkLive else { return }
+        guard wakeWordAllowed, model.voice.canTalkLive else { return }
         AppLog.shared.add("voice", "wake word opened live voice")
         if whatsNewOpen { whatsNewOpen = false }
         detailsOpen = false

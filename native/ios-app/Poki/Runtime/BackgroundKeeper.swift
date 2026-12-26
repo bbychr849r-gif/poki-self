@@ -192,9 +192,13 @@ final class BackgroundKeeper: NSObject, CLLocationManagerDelegate {
     // AppIntents checks the shared audio session when an AudioRecordingIntent returns. Releasing
     // the microphone must not reactivate silent playback while that intent is still unwinding.
     private var recordingIntents = 0
-    private var microphoneHeld = false
+    /// 4014: who holds the microphone, counted. Voice (holdMicrophone), the wake-word listener and
+    /// field dictation each pause and resume on their own; a plain bool meant the wake listener's
+    /// resume cleared a hold the voice had just taken and put the session back on .playback while
+    /// the voice was recording (the tap bug of 4013: 聆听中, no sound heard).
+    private var microphoneHolds = 0
     private var audioPaused: Bool {
-        microphoneHeld || recordingIntents > 0 || PokiEntry.shared.awaitingTalkRecovery
+        microphoneHolds > 0 || recordingIntents > 0 || PokiEntry.shared.awaitingTalkRecovery
     }
 
     func beginRecordingIntent() {
@@ -209,7 +213,7 @@ final class BackgroundKeeper: NSObject, CLLocationManagerDelegate {
     }
 
     func pauseAudio() {
-        microphoneHeld = true
+        microphoneHolds += 1
         suspendPlayback()
     }
 
@@ -220,7 +224,7 @@ final class BackgroundKeeper: NSObject, CLLocationManagerDelegate {
     }
 
     func resumeAudio() {
-        microphoneHeld = false
+        microphoneHolds = max(0, microphoneHolds - 1)
         guard isOn, !audioPaused else { return }
         startAudio()
     }

@@ -104,7 +104,8 @@ final class WakeWordListener {
         restartTask = nil
         teardownCapture()
         removeObservers()
-        deactivateSession()
+        // 4014: 不再 setActive(false) —— 会话是 App 级的，这时语音可能刚起步/正在录音（用户点蓝键），
+        // 这里一 deactivate 就把它的麦克风掐死、音频切回 .playback（4013 实测日志 15:49:06.264→.429）。
         AppLog.shared.add("voice", "wake word listening off")
     }
 
@@ -120,15 +121,6 @@ final class WakeWordListener {
             // 只是偏好，设不上不影响听。
         }
         try session.setActive(true)
-    }
-
-    private func deactivateSession() {
-        do {
-            try AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
-        } catch {
-            AppLog.shared.add("voice", "wake word deactivate: \((error as NSError).code)")
-        }
-        lastTeardown = Date()
     }
 
     private func startCapture() {

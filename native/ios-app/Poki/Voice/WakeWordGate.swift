@@ -1,9 +1,11 @@
 import SwiftUI
 
-/// 把「现在该不该听唤醒」挂到根视图上：Poki 在前台、没有语音/对话在跑、开关打开，才听。
+/// 把「现在该不该听唤醒」挂到根视图上：没有语音/对话在跑、开关打开，就听。
 ///
-/// - 进后台、别的语音开始时立刻让出麦克风（`WakeWordMonitor.setShouldListen(false)` 同步停听）。
+/// - 语音开始时立刻让出麦克风（`WakeWordMonitor.setShouldListen(false)` 同步停听）。
 /// - 语音对话结束（`active` 变回 true）后由 `WakeWordMonitor` 缓 ~1.5 秒再听，免得把收尾的声音听回来。
+/// - 4014: 后台也听——主上打开小红书播放内容后语音被打断，在小红书里喊「振华」要能叫回来
+///   （此前 scenePhase == .active 才听，后台怎么喊都没用）。
 struct WakeWordGate: ViewModifier {
     /// 可以听：前台（本视图再看 scenePhase）且没有语音对话/聊天任务在跑/引导与配对挡着。
     let active: Bool
@@ -32,6 +34,6 @@ struct WakeWordGate: ViewModifier {
         monitor.onListeningChange = { [background] listening in
             if listening { background.pauseAudio() } else { background.resumeAudio() }
         }
-        monitor.setShouldListen(scenePhase == .active && active)
+        monitor.setShouldListen(active)
     }
 }
