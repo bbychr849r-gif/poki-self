@@ -293,11 +293,13 @@ final class WakeWordListener {
         case .began:
             AppLog.shared.add("voice", "wake word interrupted")
             teardownCapture()
-            // 有的打断（Siri 等）不发 ended：几秒后自己试着重来；通话进行中会失败并退避。
-            scheduleRestart(after: 5, rebuildCapture: true)
+            // 4016: 打断期间别急着抢麦（Siri 起来后 1 秒就退——实测杀掉本 App 就好）。
+            // 有的打断（Siri 等）不发 ended：等久一点（20s）再自己试着重来。
+            scheduleRestart(after: 20, rebuildCapture: true)
         case .ended:
             AppLog.shared.add("voice", "wake word resuming after interruption")
-            scheduleRestart(after: options.contains(.shouldResume) ? 0.4 : 1.2, rebuildCapture: true)
+            // 4016: 打断（Siri/通话）结束后多等几秒再接回来，别在前一个会话还没收尾时抢麦。
+            scheduleRestart(after: options.contains(.shouldResume) ? 4.0 : 8.0, rebuildCapture: true)
         @unknown default:
             scheduleRestart(after: 1.0, rebuildCapture: true)
         }
