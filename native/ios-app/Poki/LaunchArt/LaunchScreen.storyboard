@@ -25,7 +25,7 @@
                                 <rect key="frame" x="0.0" y="0.0" width="393" height="852"/>
                             </imageView>
                             <imageView opaque="NO" tag="2" userInteractionEnabled="NO" contentMode="scaleToFill" image="LaunchWord-__V__" translatesAutoresizingMaskIntoConstraints="NO" id="word">
-                                <rect key="frame" x="132.16" y="263.68" width="128.68" height="62.39"/>
+                                <rect key="frame" x="74.63" y="263.68" width="243.75" height="62.39"/>
                             </imageView>
                             <view opaque="NO" userInteractionEnabled="NO" translatesAutoresizingMaskIntoConstraints="NO" id="bearColumn">
                                 <rect key="frame" x="0.0" y="0.0" width="393" height="852"/>
@@ -47,7 +47,7 @@
                             <constraint firstItem="word" firstAttribute="centerX" secondItem="root" secondAttribute="centerX" id="wx"/>
                             <constraint firstItem="word" firstAttribute="centerY" secondItem="root" secondAttribute="centerY" multiplier="0.6922" id="wy"/>
                             <constraint firstItem="word" firstAttribute="height" secondItem="root" secondAttribute="height" multiplier="64:874" id="wh"/>
-                            <constraint firstItem="word" firstAttribute="width" secondItem="word" secondAttribute="height" multiplier="132:64" id="wa"/>
+                            <constraint firstItem="word" firstAttribute="width" secondItem="word" secondAttribute="height" multiplier="250:64" id="wa"/>
                             <constraint firstItem="bearColumn" firstAttribute="left" secondItem="root" secondAttribute="left" id="cl"/>
                             <constraint firstItem="bearColumn" firstAttribute="top" secondItem="root" secondAttribute="top" id="ct"/>
                             <constraint firstItem="bearColumn" firstAttribute="bottom" secondItem="root" secondAttribute="bottom" id="cb"/>
@@ -67,7 +67,7 @@
     <resources>
         <image name="LaunchBackdrop-__V__" width="402" height="874"/>
         <image name="LaunchBear.png" width="508" height="336.5"/>
-        <image name="LaunchWord-__V__" width="132" height="64"/>
+        <image name="LaunchWord-__V__" width="250" height="64"/>
         <namedColor name="LaunchGround-__V__">
             <color red="0.96078431372549022" green="0.96862745098039216" blue="0.98039215686274506" alpha="1" colorSpace="custom" customColorSpace="sRGB"/>
         </namedColor>

@@ -13,7 +13,7 @@ import UniformTypeIdentifiers
 /// too heavy before it (Nov 21), and ExtraBold in 0x3A3C41 read as a grey label (Nov 20). The font file
 /// passed in must be this weight.
 enum Word {
-  static let text = "Poki"
+  static let text = "振华分身"
   static let colour: UInt32 = 0x1C1D21
   /// The same word for Dark Mode: the welcome's hello draws it over the dark home page (LaunchArt.on),
   /// where the light appearance's ink all but disappears.
@@ -24,9 +24,10 @@ enum Word {
   /// Letter spacing in ems: -0.03 (1.8 points at 60), up from the design's -0.045 so the heavier
   /// letters do not crowd.
   static let tracking: CGFloat = -0.03
-  /// The picture's width, which LaunchScreen.storyboard holds the word to (132 by 64 points); the word
-  /// is centred in it.
-  static let width: CGFloat = 132
+  /// The picture's width, which LaunchScreen.storyboard holds the word to (250 by 64 points); the word
+  /// is centred in it. 振华分身 is four full-width glyphs at 60 pt (advance ≈ 233 pt), so the box is
+  /// wider than the old 132 pt "Poki" one.
+  static let width: CGFloat = 250
 }
 
 /// The bear along the bottom edge: 418 points wide on a 402-point screen, under a soft blue light

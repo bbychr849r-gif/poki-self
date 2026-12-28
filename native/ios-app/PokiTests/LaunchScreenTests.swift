@@ -42,7 +42,7 @@ final class LaunchScreenTests: XCTestCase {
             for picture in [backdrop, word, bear] { XCTAssertNotNil(picture.image) }
             XCTAssertEqual(backdrop.frame, view.bounds)
             XCTAssertEqual(word.frame.height, wordHeight, accuracy: 0.5, "wordmark height at \(size)")
-            XCTAssertEqual(word.frame.width, wordHeight * 132 / 64, accuracy: 0.5, "wordmark width at \(size)")
+            XCTAssertEqual(word.frame.width, wordHeight * 250 / 64, accuracy: 0.5, "wordmark width at \(size)")
             XCTAssertEqual(bear.frame.maxY, size.height + 2, accuracy: 0.5)
             let bearLeft = bear.frame.minX + bear.frame.width * 45 / 508
             XCTAssertEqual(bearLeft, -4, accuracy: 4, "the bear hugs the left edge at \(size)")
