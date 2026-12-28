@@ -13,6 +13,7 @@
 // 真正放行「解锁」的永远是 Face ID。
 
 import AVFoundation
+import AudioToolbox
 import CoreMedia
 import LocalAuthentication
 import Observation
@@ -41,9 +42,22 @@ enum PresenceGuardStore {
 
     static func saveThreshold(_ v: Float) { UserDefaults.standard.set(Double(v), forKey: thresholdKey) }
 
+    static let sensitivityKey = "guard.presence.sensitivity"
+
+    /// 三档：宽松 0.72 · 标准 0.60 · 严格 0.45
     static func threshold() -> Float {
         let v = UserDefaults.standard.double(forKey: thresholdKey)
-        return v > 0 ? Float(v) : 0.55
+        if v > 0 { return Float(v) }
+        switch UserDefaults.standard.string(forKey: sensitivityKey) {
+        case "loose": return 0.72
+        case "strict": return 0.45
+        default: return 0.60
+        }
+    }
+
+    static func setSensitivity(_ s: String) {
+        UserDefaults.standard.set(s, forKey: sensitivityKey)
+        UserDefaults.standard.removeObject(forKey: thresholdKey)
     }
 }
 
@@ -190,6 +204,7 @@ final class PresenceGuard {
     private(set) var lastDistance: Float?
     private(set) var lastFaces: Int = 0
     private(set) var lastNote: String = ""
+    private(set) var lastTest: String = ""
 
     @ObservationIgnored private var loop: Task<Void, Never>?
     @ObservationIgnored private var misses = 0
@@ -301,7 +316,31 @@ final class PresenceGuard {
     private func lock(_ why: String) {
         state = .locked(why)
         lastNote = "已锁定：\(why)"
+        UINotificationFeedbackGenerator().notificationOccurred(.warning)
+        AudioServicesPlaySystemSound(1005)
         AppLog.shared.add("guard", "PresenceGuard locked: \(why)")
+    }
+
+    /// 设置页「现在测一次」：当场扫一次，把脸数/距离/判定亮出来，方便标定阈值。
+    func scanNow() async {
+        guard AVCaptureDevice.authorizationStatus(for: .video) == .authorized else {
+            lastTest = "还没相机权限——把上面的开关关一下再开"
+            return
+        }
+        lastTest = "扫…"
+        let oc = await FaceScan.once()
+        lastScanAt = Date()
+        lastFaces = oc.faces
+        guard oc.usable else { lastTest = "相机没起来"; return }
+        if oc.faces == 0 { lastTest = "没看到脸"; return }
+        guard let v = oc.vector, !v.isEmpty, let base = PresenceGuardStore.loadPrint(),
+              let d = FaceScan.distance(v, base) else {
+            lastTest = "看到 \(oc.faces) 张脸（还没录你的脸）"
+            return
+        }
+        lastDistance = d
+        let th = PresenceGuardStore.threshold()
+        lastTest = String(format: "脸 %d 张 · 距离 %.2f / 阈值 %.2f → %@", oc.faces, d, th, d <= th ? "本人" : "对不上")
     }
 
     func unlockWithFaceID() async {
@@ -358,6 +397,8 @@ struct PresenceGuardOverlay: View {
 // MARK: - 界面：设置页一行
 
 struct PresenceGuardSettingsSection: View {
+    @State private var sensitivity: String = UserDefaults.standard.string(forKey: PresenceGuardStore.sensitivityKey) ?? "normal"
+
     var body: some View {
         Section {
             Toggle(isOn: Binding(get: { PresenceGuard.shared.enabled },
@@ -365,8 +406,18 @@ struct PresenceGuardSettingsSection: View {
                 Label("守机 · 30 秒巡检", systemImage: "shield.lefthalf.filled")
             }
             LabeledContent("状态", value: PresenceGuard.shared.stateText)
+            Picker("灵敏度", selection: $sensitivity) {
+                Text("宽松").tag("loose")
+                Text("标准").tag("normal")
+                Text("严格").tag("strict")
+            }
+            .onChange(of: sensitivity) { _, v in PresenceGuardStore.setSensitivity(v) }
+            Button("现在测一次") { Task { await PresenceGuard.shared.scanNow() } }
             if let d = PresenceGuard.shared.lastDistance {
-                LabeledContent("与记录那张脸的距离", value: String(format: "%.2f", d))
+                LabeledContent("与记录那张脸的距离", value: String(format: "%.2f / 阈值 %.2f", d, PresenceGuardStore.threshold()))
+            }
+            if !PresenceGuard.shared.lastTest.isEmpty {
+                Text(PresenceGuard.shared.lastTest).font(.footnote).foregroundStyle(.secondary)
             }
             if !PresenceGuard.shared.lastNote.isEmpty {
                 Text(PresenceGuard.shared.lastNote).font(.footnote).foregroundStyle(.secondary)
