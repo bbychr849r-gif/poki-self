@@ -77,7 +77,9 @@ struct TalkHereIntent: AudioRecordingIntent, LiveActivityIntent {
     )
     static let isDiscoverable = true
     static let openAppWhenRun = false
-    static let authenticationPolicy: IntentAuthenticationPolicy = .requiresAuthentication
+    // 振华分身 4018: 语音唤醒不再要求二次解锁。上游是 .requiresAuthentication（锁屏/按钮用），
+    // 但 Siri 本身已经要解锁一次，再问一次密码在演示时卡壳（主上 2026-12-28 要求）。
+    static let authenticationPolicy: IntentAuthenticationPolicy = .alwaysAllowed
     @available(iOS 26.0, *)
     static var supportedModes: IntentModes { [.background, .foreground(.dynamic)] }
     @available(iOS 27.0, *)
