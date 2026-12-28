@@ -143,6 +143,8 @@ struct PokiDetailsView: View {
                     .settingsHeader()
                 }
 
+                PresenceGuardSettingsSection()
+
                 // The app itself.
                 Section {
                     NavigationLink(value: DetailsRoute.conversations) {
