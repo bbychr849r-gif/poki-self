@@ -140,6 +140,8 @@ struct SettingsHome: View {
                 }
             }
 
+            PresenceGuardSettingsSection()
+
             Section {
                 let done = model.setupSteps.filter(model.isDone).count
                 let total = model.setupSteps.count

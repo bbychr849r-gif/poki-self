@@ -439,6 +439,7 @@ struct RootView: View {
         // The welcome is an overlay in this window, so one alert serves it and the app.
         .modifier(LinkAskAlert())
         .modifier(MacPairingStatusBanner())
+        .overlay { PresenceGuardOverlay() }
         .onGeometryChange(for: CGFloat?.self) { geometry in
             let width = geometry.size.width
             guard width >= Self.regularSidebarWidth + 1 + Self.minimumChatWidth else { return nil }
@@ -471,6 +472,7 @@ struct RootView: View {
         .onChange(of: renewAsk) { _, up in if !up { scheduleWhatsNewIfDue() } }
         .task { if model.signer.handedAtLaunch { afterSetup = true } }
         .onChange(of: scenePhase, initial: true) { _, phase in
+            PresenceGuard.shared.sceneChanged(phase)
             if phase == .active {
                 sceneHasBeenActive = true
                 scheduleWhatsNewIfDue()
