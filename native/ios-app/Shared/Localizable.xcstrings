@@ -55412,7 +55412,7 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "语音交互"
+            "value": "对话（可打断）"
           }
         },
         "zh-Hant": {
@@ -55434,7 +55434,7 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "语音交互（极速）"
+            "value": "说一句（快）"
           }
         },
         "zh-Hant": {
@@ -55522,7 +55522,7 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "语音交互（极速）需要语音识别权限。"
+            "value": "「说一句（快）」需要语音识别权限。"
           }
         },
         "zh-Hant": {

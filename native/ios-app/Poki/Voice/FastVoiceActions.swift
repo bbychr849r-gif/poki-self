@@ -3,6 +3,41 @@ import PiSwiftAgent
 import PiSwiftAI
 import PokiCore
 
+/// 系统听写（SFSpeechRecognizer）把「指印咖啡」听成同音字（纸印/只印/智印/知音/指引…）。
+/// 进模型前把「咖啡」前两个字读音是 zhi-yin 的换回「指印」；「咖灰」改回「咖啡」。
+enum SpeechFix {
+    static func correct(_ text: String) -> String {
+        let out = text.replacingOccurrences(of: "咖灰", with: "咖啡")
+        let probe = out as NSString
+        guard probe.range(of: "咖啡").location != NSNotFound else { return out }
+        let m = NSMutableString(string: out)
+        var ranges: [NSRange] = []
+        var search = NSRange(location: 0, length: m.length)
+        while true {
+            let r = m.range(of: "咖啡", options: [], range: search)
+            if r.location == NSNotFound { break }
+            ranges.append(r)
+            let next = r.location + r.length
+            search = NSRange(location: next, length: m.length - next)
+        }
+        for r in ranges.reversed() where r.location >= 2 {
+            let head = m.substring(with: NSRange(location: r.location - 2, length: 2))
+            if head != "指印", reading(head) == "zhiyin" {
+                m.replaceCharacters(in: NSRange(location: r.location - 2, length: 2), with: "指印")
+            }
+        }
+        return m as String
+    }
+
+    /// 汉字的拼音（无声调、无空格、小写）。
+    private static func reading(_ s: String) -> String {
+        let m = NSMutableString(string: s) as CFMutableString
+        CFStringTransform(m, nil, kCFStringTransformMandarinLatin, false)
+        CFStringTransform(m, nil, kCFStringTransformStripCombiningMarks, false)
+        return (m as String).lowercased().replacingOccurrences(of: " ", with: "")
+    }
+}
+
 enum FastVoiceRunOutcome: Equatable, Sendable {
     /// The planner finished the request or a direct action completed.
     case completed
@@ -1069,7 +1104,7 @@ final class FastVoiceActions {
         _ transcript: String,
         onEvent: @escaping @MainActor (FastVoiceActionEvent) -> Void
     ) async -> FastVoiceRunOutcome {
-        let goal = transcript.trimmingCharacters(in: .whitespacesAndNewlines)
+        let goal = SpeechFix.correct(transcript.trimmingCharacters(in: .whitespacesAndNewlines))
         guard !goal.isEmpty else { return .completed }
         guard !permanentlyCancelled, !Task.isCancelled else { return .cancelled }
 

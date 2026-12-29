@@ -60,7 +60,9 @@ final class PiLoop {
         if !model.reasoning || isFastNoThinkingOpenAIModel(model.id) {
             return .off
         }
-        return .low
+        // 2026-12-29: reasoning models think at the second tier (DeepSeek maps low/high/max).
+        // .low kept reasoning nearly invisible; .high is the first tier a person can notice.
+        return .high
     }
 
     /// Normalizes Responses payloads for fast no-thinking OpenAI models (`gpt-6.1-terra`, `gpt-6-luna`,
