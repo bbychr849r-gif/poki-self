@@ -571,6 +571,8 @@ final class VoiceModel {
     private var fastVoiceAudio: FastVoiceAudio?
     private let fastVoiceRecovery = FastVoiceAudio.StartupRecovery()
     private var fastVoiceTranscriber: FastVoiceTranscriber?
+    /// 4025 声纹门：最近 ~8 秒 16 kHz Int16 PCM，用来验「这一句是不是主上」。
+    private var fastVoicePCMRing = Data()
     private var fastVoiceActions: FastVoiceActions?
     private var fastVoiceCancellation: PhoneOperationCancellation?
     private var fastVoiceTask: Task<Void, Never>?
@@ -6184,6 +6186,11 @@ extension VoiceModel {
     private func forwardFastVoicePCM(_ pcm: Data, session number: Int) {
         guard session == number, fastVoiceSession == number else { return }
         fastVoiceTranscriber?.append(pcm)
+        fastVoicePCMRing.append(pcm)
+        let cap = 16_000 * 2 * 8
+        if fastVoicePCMRing.count > cap {
+            fastVoicePCMRing.removeFirst(fastVoicePCMRing.count - cap)
+        }
     }
 
     private static func isFastVoiceStop(_ text: String) -> Bool {
@@ -6241,7 +6248,36 @@ extension VoiceModel {
         }
     }
 
+    /// 4025 声纹门：开着时先验这一句是不是主上的声音；不像就丢掉不执行。没录过声纹则把这一句录成声纹。
     private func handleFastVoiceFinal(_ transcript: String, session number: Int, turn: Int) {
+        guard session == number, fastVoiceSession == number, fastVoiceTurn == turn else { return }
+        guard OwnerVoiceGate.shared.isEnabled else {
+            runFastVoiceFinal(transcript, session: number, turn: turn)
+            return
+        }
+        let pcm = fastVoicePCMRing
+        fastVoicePCMRing = Data()
+        Task { @MainActor [weak self] in
+            guard let self, self.fastVoiceSession == number, self.fastVoiceTurn == turn else { return }
+            if OwnerVoiceGate.shared.voiceprint == nil {
+                let ok = await OwnerVoiceGate.shared.enroll(pcm16: pcm)
+                self.log.add("voice", "voice gate enroll=\(ok)")
+                self.runFastVoiceFinal(transcript, session: number, turn: turn)
+                return
+            }
+            if let sim = await OwnerVoiceGate.shared.similarity(ofPCM16: pcm) {
+                self.log.add("voice", "voice gate similarity=\(String(format: "%.2f", sim))")
+                if sim < OwnerVoiceGate.threshold {
+                    self.log.add("voice", "voice gate rejected")
+                    self.startNextFastVoiceTranscription(session: number)
+                    return
+                }
+            }
+            self.runFastVoiceFinal(transcript, session: number, turn: turn)
+        }
+    }
+
+    private func runFastVoiceFinal(_ transcript: String, session number: Int, turn: Int) {
         guard session == number, fastVoiceSession == number, fastVoiceTurn == turn,
               fastVoiceTranscriber != nil, let actions = fastVoiceActions else { return }
         let rawTranscript = transcript
