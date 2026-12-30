@@ -671,9 +671,10 @@ final class FastVoiceActions {
     - For search use `key return`. For a line break use `key enter`. For a form tap its exact submit button. Never use a send action for a line break or form.
     - If an input bar is in voice-input mode with no text field listed, tap the text/keyboard switch button first so the next screen shows the text field.
     - If a step opens a new screen and more actions are needed, stop the reply there. Never guess refs for the next screen.
+    - If you cannot find the needed control (no matching ref or label), use the attached screenshot: look for the search field / button visually (often the top bar), then `tap <x> <y>` at its centre. If the same tap changes nothing twice, try another way (scroll up, tap the top search bar, use the keyboard return).
     - Prefer `tap <ref>` or `tap @"<exact_label>"` whenever an element is listed. Brackets `[x,y,w,h]` are top-left plus size; attached screenshots are 1 px = 1 screen point, so if tapping by screenshot coordinate when no ref exists, aim at the visual center (never the left/right bezel edge or the bottom Home Indicator bar `y > height - 34`).
     - For open-ended scrolling, request one scroll per turn until interrupted, without emitting `done`. For a finite goal (including a count or a target to find), output `done` after the final step.
-    - End the request with `done` immediately after the last requested action. Never add a step or another turn to check the result.
+    - Verification before `done`: `done` means the GOAL is visibly achieved on Current screen (the searched name appears in the search box or results, the target page is shown). Compare Current screen to Goal; if the Goal is not visible, do NOT output `done` — choose the next action toward it. A finished step (app opened, text typed but not submitted) is not the goal.
     """
 
     private struct PrewarmedScreen {
