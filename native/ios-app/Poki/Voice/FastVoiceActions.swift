@@ -1436,6 +1436,7 @@ final class FastVoiceActions {
             : nil
         var previousTurnHadNoAction = false
         var roundNumber = 0
+        var goalCheckTurns = 0
         while true {
             roundNumber += 1
             var logged = false
@@ -1445,6 +1446,10 @@ final class FastVoiceActions {
                 decisionLog?("round=\(roundNumber) action=\(kind) target=\(target)\(location) reason=\(reason)")
             }
             guard isCurrentRun(generation, opCancel: opCancel) else { return .cancelled }
+            if roundNumber > 24 {
+                record("none", reason: "round_limit")
+                return .failed("stopped after 24 rounds without finishing")
+            }
 
             if needsScreenRefresh {
                 guard let refreshed = await invokeTool(
@@ -1565,7 +1570,7 @@ final class FastVoiceActions {
                 cancelToken.cancel()
             }
 
-            for await event in lineQueue {
+            streamLoop: for await event in lineQueue {
                 guard isCurrentRun(generation, opCancel: opCancel) else {
                     stopStreamNow()
                     return .cancelled
@@ -1591,6 +1596,24 @@ final class FastVoiceActions {
                     case .done:
                         stopStreamNow()
                         record("done")
+                        // 4024 done 闸：模型说 done 之前先回看一眼「目标态是否真在屏上」。
+                        // 开了 App / 打了字没提交，都不算完；判不过就把 next 提示塞进 turnNotes 接着跑。
+                        if goalCheckTurns < 2 {
+                            goalCheckTurns += 1
+                            let verdict = await verifyGoalReached(
+                                goal: goal,
+                                screen: latestScreen,
+                                completedActions: completedActions,
+                                selection: selection,
+                                supportsImages: supportsImages
+                            )
+                            if case .notSatisfied(let note) = verdict {
+                                record("wait", reason: "goal_check_not_satisfied")
+                                turnNotes.append(note)
+                                needsScreenRefresh = true
+                                break streamLoop
+                            }
+                        }
                         lastCompletedTurnApp = latestScreen.readApp
                         return dispatchedSameScreen ? .dispatched : .completed
 
@@ -1735,6 +1758,80 @@ final class FastVoiceActions {
                 return Self.actionFailure("unknown")
             }
             previousTurnHadNoAction = turnExecutedActions == 0
+        }
+    }
+
+    // MARK: - 4024 Goal Check (done gate)
+
+    private enum GoalCheckVerdict {
+        case satisfied
+        case notSatisfied(String)
+    }
+
+    /// Used only by the done gate. Asks the same model one short question: is the requested end state
+    /// visible on the current screen? Answers SATISFIED or NEXT <one action line>.
+    private static let goalCheckPrompt = """
+    You are a strict verifier for an iPhone automation task. You are NOT driving the phone.
+    Reply with EXACTLY one line, no markdown, no extra text:
+    SATISFIED — <short evidence visible on the current screen>
+    NEXT — <one next action line in this syntax: tap <ref> | tap @"<exact_label>" | tap <x> <y> | type "<text>" ref <ref> | key return | scroll down | swipe up | scroll_to "<text>" | back | button home | launch <app> | wait <ms>>
+    Rules:
+    - SATISFIED only if the Current screen itself shows the requested end state: the search results for the term, the message sent, the computed value, the page that was asked for.
+    - Simply having opened an app, or typed text into a box without submitting it, is NOT satisfied.
+    - If not satisfied, NEXT must be the single next action that moves the task forward.
+    """
+
+    private func verifyGoalReached(
+        goal: String,
+        screen: PokiCore.ToolAnswer,
+        completedActions: [String],
+        selection: FastVoiceModelSelection,
+        supportsImages: Bool
+    ) async -> GoalCheckVerdict {
+        var lines: [String] = []
+        lines.append("User request: \(goal)")
+        if !completedActions.isEmpty {
+            lines.append("Actions already done: \(completedActions.joined(separator: " -> "))")
+        }
+        lines.append("Current screen:\n\(Self.formattedScreenText(for: screen.text))")
+        lines.append("Is the user's request fully satisfied by the Current screen? Reply SATISFIED or NEXT as instructed.")
+        let prompt = lines.joined(separator: "\n\n")
+        let message: PiSwiftAI.Message
+        if supportsImages, let jpeg = screen.jpeg, !jpeg.isEmpty {
+            let blocks: [ContentBlock] = [
+                .text(TextContent(text: prompt)),
+                .image(ImageContent(data: jpeg.base64EncodedString(), mimeType: "image/jpeg")),
+            ]
+            message = .user(UserMessage(content: .blocks(blocks)))
+        } else {
+            message = .user(UserMessage(content: .text(prompt)))
+        }
+        let token = CancellationToken()
+        activeStreamCancel = token
+        defer {
+            if activeStreamCancel === token { activeStreamCancel = nil }
+        }
+        do {
+            let stream = try await streamTurn(selection, Self.goalCheckPrompt, [message], token)
+            var text = ""
+            for await event in stream {
+                if case .textDelta(let delta) = event { text += delta }
+                if case .done = event { break }
+                if case .error = event { break }
+            }
+            let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
+            let lines = trimmed.split(separator: "\n").map { String($0) }
+            if let nextLine = lines.first(where: { $0.uppercased().hasPrefix("NEXT") }) {
+                var next = String(nextLine.dropFirst(4))
+                next = next.trimmingCharacters(in: CharacterSet(charactersIn: " -—:："))
+                let note = next.isEmpty
+                    ? "Goal check: NOT satisfied on screen yet. Take the single next action toward the goal."
+                    : "Goal check: NOT satisfied on screen yet. Suggested next action: \(next)"
+                return .notSatisfied(note)
+            }
+            return .satisfied
+        } catch {
+            return .satisfied
         }
     }
 
