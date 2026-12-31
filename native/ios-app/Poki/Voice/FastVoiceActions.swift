@@ -6,27 +6,72 @@ import PokiCore
 /// 系统听写（SFSpeechRecognizer）把「指印咖啡」听成同音字（纸印/只印/智印/知音/指引…）。
 /// 进模型前把「咖啡」前两个字读音是 zhi-yin 的换回「指印」；「咖灰」改回「咖啡」。
 enum SpeechFix {
+    /// 4028: 主上语料里的专名/术语 —— 同音错字按拼音自动纠回（长词优先，≥3 字走拼音，2 字走显式表）。
+    private static let glossary: [String] = [
+        "指印咖啡", "振华分身", "时轮圣殿", "奇门遁甲", "太乙神数", "梅花易数", "紫微斗数",
+        "钦天监", "天机碑", "伤寒论", "金匮要略", "经方一号", "钦天监一号", "爱马仕", "小马仕",
+        "小仕仕", "蓝皮书", "法老会", "极速语音",
+    ]
+    private static let pairs: [(String, String)] = [
+        ("咖灰", "咖啡"), ("六仁", "六壬"), ("六刃", "六壬"), ("经芳", "经方"), ("京方", "经方"),
+        ("解悬", "解玄"), ("解旋", "解玄"), ("震华", "振华"), ("正华", "振华"), ("太一", "太乙"),
+    ]
+    private static let readings: [(term: String, reading: String)] = glossary
+        .map { ($0, reading($0)) }
+        .filter { !$0.reading.isEmpty }
+        .sorted { $0.0.count > $1.0.count }
+
     static func correct(_ text: String) -> String {
-        let out = text.replacingOccurrences(of: "咖灰", with: "咖啡")
-        let probe = out as NSString
-        guard probe.range(of: "咖啡").location != NSNotFound else { return out }
-        let m = NSMutableString(string: out)
-        var ranges: [NSRange] = []
-        var search = NSRange(location: 0, length: m.length)
-        while true {
-            let r = m.range(of: "咖啡", options: [], range: search)
-            if r.location == NSNotFound { break }
-            ranges.append(r)
-            let next = r.location + r.length
-            search = NSRange(location: next, length: m.length - next)
+        var out = text.replacingOccurrences(of: "咖灰", with: "咖啡")
+        for (from, to) in pairs where out.contains(from) {
+            out = out.replacingOccurrences(of: from, with: to)
         }
-        for r in ranges.reversed() where r.location >= 2 {
-            let head = m.substring(with: NSRange(location: r.location - 2, length: 2))
-            if head != "指印", reading(head) == "zhiyin" {
-                m.replaceCharacters(in: NSRange(location: r.location - 2, length: 2), with: "指印")
+        // 指印（zhiyin）修正：咖啡前面的两字若读 zhiyin，改成 指印
+        if out.contains("咖啡") {
+            let m = NSMutableString(string: out)
+            var ranges: [NSRange] = []
+            var search = NSRange(location: 0, length: m.length)
+            while true {
+                let r = m.range(of: "咖啡", options: [], range: search)
+                if r.location == NSNotFound { break }
+                ranges.append(r)
+                let next = r.location + r.length
+                search = NSRange(location: next, length: m.length - next)
             }
+            for r in ranges.reversed() where r.location >= 2 {
+                let head = m.substring(with: NSRange(location: r.location - 2, length: 2))
+                if head != "指印", reading(head) == "zhiyin" {
+                    m.replaceCharacters(in: NSRange(location: r.location - 2, length: 2), with: "指印")
+                }
+            }
+            out = m as String
         }
-        return m as String
+        for (term, target) in readings where term.count >= 3 {
+            out = replaceHomophones(in: out, length: term.count, reading: target, with: term)
+        }
+        return out
+    }
+
+    private static func replaceHomophones(in text: String, length: Int, reading target: String, with term: String) -> String {
+        let ns = text as NSString
+        guard ns.length >= length else { return text }
+        var result = ""
+        var i = 0
+        var changed = false
+        while i < ns.length {
+            if i + length <= ns.length {
+                let cand = ns.substring(with: NSRange(location: i, length: length))
+                if cand != term, reading(cand) == target {
+                    result += term
+                    i += length
+                    changed = true
+                    continue
+                }
+            }
+            result += ns.substring(with: NSRange(location: i, length: 1))
+            i += 1
+        }
+        return changed ? result : text
     }
 
     /// 汉字的拼音（无声调、无空格、小写）。
