@@ -674,7 +674,7 @@ final class FastVoiceActions {
     - If you cannot find the needed control (no matching ref or label), use the attached screenshot: look for the search field / button visually (often the top bar), then `tap <x> <y>` at its centre. If the same tap changes nothing twice, try another way (scroll up, tap the top search bar, use the keyboard return).
     - Prefer `tap <ref>` or `tap @"<exact_label>"` whenever an element is listed. Brackets `[x,y,w,h]` are top-left plus size; attached screenshots are 1 px = 1 screen point, so if tapping by screenshot coordinate when no ref exists, aim at the visual center (never the left/right bezel edge or the bottom Home Indicator bar `y > height - 34`).
     - For open-ended scrolling, request one scroll per turn until interrupted, without emitting `done`. For a finite goal (including a count or a target to find), output `done` after the final step.
-    - Verification before `done`: `done` means the GOAL is visibly achieved on Current screen (the searched name appears in the search box or results, the target page is shown). Compare Current screen to Goal; if the Goal is not visible, do NOT output `done` — choose the next action toward it. A finished step (app opened, text typed but not submitted) is not the goal.
+    - Verification before `done`: `done` means the GOAL is visibly achieved on Current screen (for search: the results list for the name is shown; text merely typed into the search box is NOT the goal). Compare Current screen to Goal; if the Goal is not visible, do NOT output `done` — choose the next action toward it. A finished step (app opened, text typed but not submitted) is not the goal. A multi-step Goal needs several rounds: after each round you get a fresh Current screen with its refs — keep going round after round until the whole Goal is on screen. Never stop after one or two steps.
     """
 
     private struct PrewarmedScreen {
@@ -1598,7 +1598,7 @@ final class FastVoiceActions {
                         record("done")
                         // 4024 done 闸：模型说 done 之前先回看一眼「目标态是否真在屏上」。
                         // 开了 App / 打了字没提交，都不算完；判不过就把 next 提示塞进 turnNotes 接着跑。
-                        if goalCheckTurns < 2 {
+                        if goalCheckTurns < 5 {
                             goalCheckTurns += 1
                             let verdict = await verifyGoalReached(
                                 goal: goal,
@@ -1820,8 +1820,10 @@ final class FastVoiceActions {
                 if case .error = event { break }
             }
             let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
+            let upper = trimmed.uppercased()
             let lines = trimmed.split(separator: "\n").map { String($0) }
-            if let nextLine = lines.first(where: { $0.uppercased().hasPrefix("NEXT") }) {
+            // 4026: 三种写法都认（NEXT — / NEXT: / 句中有 NEXT），且「NOT SATISFIED」不再被当成放行
+            if let nextLine = lines.first(where: { let u = $0.uppercased(); return u.hasPrefix("NEXT") || u.contains("NEXT:") || u.contains("NEXT —") }) {
                 var next = String(nextLine.dropFirst(4))
                 next = next.trimmingCharacters(in: CharacterSet(charactersIn: " -—:："))
                 let note = next.isEmpty
@@ -1829,7 +1831,12 @@ final class FastVoiceActions {
                     : "Goal check: NOT satisfied on screen yet. Suggested next action: \(next)"
                 return .notSatisfied(note)
             }
-            return .satisfied
+            if upper.contains("NOT SATISFIED") {
+                return .notSatisfied("Goal check: NOT satisfied on screen yet. Take the single next action toward the goal.")
+            }
+            if upper.hasPrefix("SATISFIED") { return .satisfied }
+            // 看不懂的回答一律不放行：别再让「模型回一句别的」被当成做完
+            return .notSatisfied("Goal check: reply was not SATISFIED. Take the next action toward the goal.")
         } catch {
             return .satisfied
         }
@@ -2160,6 +2167,7 @@ final class FastVoiceActions {
         }
         if !completedActions.isEmpty {
             lines.append("Completed actions: \(completedActions.joined(separator: " -> "))")
+            lines.append("The Goal is a whole task, not one step: keep going until the Goal itself is on Current screen.")
         }
         if !turnNotes.isEmpty {
             lines.append("Notes: \(turnNotes.joined(separator: "; "))")

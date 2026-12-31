@@ -475,7 +475,7 @@ final class FastVoiceTranscriber {
         "照片",
         "ChatGPT",
     ]
-    static let defaultSystemSilenceDebounce: Duration = .milliseconds(650)
+    static let defaultSystemSilenceDebounce: Duration = .milliseconds(1_300)
     nonisolated static let defaultSystemPartialStabilityTimeout: Duration = StrictOnDeviceSpeechSession.defaultPartialStabilityTimeout
     static let defaultSystemFinalResultTimeout: Duration = .seconds(3)
     private static let sonioxHandshakeTimeout: TimeInterval = 15

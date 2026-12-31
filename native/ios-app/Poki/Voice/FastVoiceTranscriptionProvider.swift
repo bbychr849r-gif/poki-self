@@ -616,7 +616,7 @@ final class AppleStrictOnDeviceSpeechEngine: StrictOnDeviceSpeechEngine {
 @MainActor
 final class StrictOnDeviceSpeechSession: FastVoiceTranscriptionSession {
     static let defaultSilenceDebounce: Duration = .milliseconds(650)
-    nonisolated static let defaultPartialStabilityTimeout: Duration = .milliseconds(1_800)
+    nonisolated static let defaultPartialStabilityTimeout: Duration = .milliseconds(4_000)
     static let defaultFinalResultTimeout: Duration = .seconds(3)
     static let maxPreStartBufferedBytes = BailianStreamingTranscriber.maxPreStartBufferedBytes
 
