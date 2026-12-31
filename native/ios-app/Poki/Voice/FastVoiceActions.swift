@@ -1437,6 +1437,12 @@ final class FastVoiceActions {
         var previousTurnHadNoAction = false
         var roundNumber = 0
         var goalCheckTurns = 0
+        var unmatchedStreak = 0
+        var noActionRounds = 0
+        var taskPlan: [String] = []
+        if goal.count >= 5 {
+            taskPlan = await makeTaskPlan(goal: goal, screen: latestScreen, selection: selection, supportsImages: supportsImages)
+        }
         while true {
             roundNumber += 1
             var logged = false
@@ -1477,7 +1483,8 @@ final class FastVoiceActions {
                 launchedApp: activeLaunchedApp,
                 priorTurnApp: priorTurnAppForContinuation,
                 initialCalculatorValue: initialCalculatorValue,
-                supportsImages: supportsImages
+                supportsImages: supportsImages,
+                plan: taskPlan
             )
             onModelInputBuilt?(Self.buildModelInputDiagnostic(
                 round: roundNumber,
@@ -1605,7 +1612,8 @@ final class FastVoiceActions {
                                 screen: latestScreen,
                                 completedActions: completedActions,
                                 selection: selection,
-                                supportsImages: supportsImages
+                                supportsImages: supportsImages,
+                                plan: taskPlan
                             )
                             if case .notSatisfied(let note) = verdict {
                                 record("wait", reason: "goal_check_not_satisfied")
@@ -1657,7 +1665,13 @@ final class FastVoiceActions {
                         ) else {
                             decision = "unmatched_target"
                             stopStreamNow()
-                            return .failed(AppLocalization.text("Poki couldn’t identify a single available button for this action."))
+                            unmatchedStreak += 1
+                            if unmatchedStreak >= 4 {
+                                return .failed(AppLocalization.text("Poki couldn’t identify a single available button for this action."))
+                            }
+                            turnNotes.append("Your '\(raw)' named a control that is not on Current screen. Use a ref from the numbered elements on Current screen, or tap x y from the screenshot.")
+                            needsScreenRefresh = true
+                            break streamLoop
                         }
                         target = resolvedAction
                         let isWaitOnly = Self.isWaitOnlyAction(resolvedAction)
@@ -1708,6 +1722,7 @@ final class FastVoiceActions {
                         activeLaunchedApp = nil
                         previousActionWasTap = resolvedAction["tap"] != nil
                         turnExecutedActions += 1
+                        unmatchedStreak = 0
                         if raw.lowercased().hasPrefix("scroll ") { scrollCount += 1 }
                         let recordedAction = FastVoiceDiagnosticSanitizer.formatCompletedAction(
                             raw: raw,
@@ -1754,10 +1769,62 @@ final class FastVoiceActions {
             if streamFinishReason == .truncated {
                 turnNotes.append("previous response truncated before newline; reissue complete action line")
             }
-            if turnExecutedActions == 0 && (turnNotes.isEmpty || previousTurnHadNoAction) {
-                return Self.actionFailure("unknown")
+            if turnExecutedActions == 0 {
+                noActionRounds += 1
+                if noActionRounds > 4 { return Self.actionFailure("unknown") }
+                if turnNotes.isEmpty && noActionRounds > 1 { return Self.actionFailure("unknown") }
+            } else {
+                noActionRounds = 0
             }
             previousTurnHadNoAction = turnExecutedActions == 0
+        }
+    }
+
+    // MARK: - 4027 先想再动手：任务计划
+
+    private static let planPrompt = """
+    You plan an iPhone task. Do NOT act on the phone. Reply ONLY with the ordered steps that finish the user's request, one per line, at most 5 lines, no markdown, no commentary:
+    1) <step>
+    2) <step>
+    Each step is one visible outcome on screen (for example: "search results for 咖啡 are shown").
+    """
+
+    private func makeTaskPlan(
+        goal: String,
+        screen: PokiCore.ToolAnswer,
+        selection: FastVoiceModelSelection,
+        supportsImages: Bool
+    ) async -> [String] {
+        let prompt = "User request: \(goal)\n\nCurrent screen (start state):\n\(Self.formattedScreenText(for: screen.text))"
+        let message: PiSwiftAI.Message = .user(UserMessage(content: .text(prompt)))
+        let token = CancellationToken()
+        activeStreamCancel = token
+        defer {
+            if activeStreamCancel === token { activeStreamCancel = nil }
+        }
+        do {
+            let stream = try await streamTurn(selection, Self.planPrompt, [message], token)
+            var text = ""
+            for await event in stream {
+                if case .textDelta(let delta) = event { text += delta }
+                if case .done = event { break }
+                if case .error = event { break }
+            }
+            var out: [String] = []
+            for rawLine in text.split(separator: "\n") {
+                var line = String(rawLine).trimmingCharacters(in: .whitespacesAndNewlines)
+                if line.isEmpty { continue }
+                if let dot = line.firstIndex(where: { $0 == ")" || $0 == "." || $0 == "、" || $0 == "：" }) ,
+                   line[..<dot].allSatisfy({ $0.isNumber || $0.isWhitespace || $0 == "-" || $0 == "(" }) {
+                    line = String(line[line.index(after: dot)...]).trimmingCharacters(in: .whitespaces)
+                }
+                if line.isEmpty { continue }
+                out.append(String(line.prefix(120)))
+                if out.count == 5 { break }
+            }
+            return out
+        } catch {
+            return []
         }
     }
 
@@ -1777,6 +1844,7 @@ final class FastVoiceActions {
     NEXT — <one next action line in this syntax: tap <ref> | tap @"<exact_label>" | tap <x> <y> | type "<text>" ref <ref> | key return | scroll down | swipe up | scroll_to "<text>" | back | button home | launch <app> | wait <ms>>
     Rules:
     - SATISFIED only if the Current screen itself shows the requested end state: the search results for the term, the message sent, the computed value, the page that was asked for.
+    - If Plan steps are listed, SATISFIED only when EVERY plan step is complete (not just one step done).
     - Simply having opened an app, or typed text into a box without submitting it, is NOT satisfied.
     - If not satisfied, NEXT must be the single next action that moves the task forward.
     """
@@ -1786,10 +1854,14 @@ final class FastVoiceActions {
         screen: PokiCore.ToolAnswer,
         completedActions: [String],
         selection: FastVoiceModelSelection,
-        supportsImages: Bool
+        supportsImages: Bool,
+        plan: [String] = []
     ) async -> GoalCheckVerdict {
         var lines: [String] = []
         lines.append("User request: \(goal)")
+        if !plan.isEmpty {
+            lines.append("Plan steps:\n" + plan.enumerated().map { "\($0.offset + 1)) \($0.element)" }.joined(separator: "\n"))
+        }
         if !completedActions.isEmpty {
             lines.append("Actions already done: \(completedActions.joined(separator: " -> "))")
         }
@@ -2145,9 +2217,13 @@ final class FastVoiceActions {
         launchedApp: (bundleID: String, remainingGoal: String)? = nil,
         priorTurnApp: String? = nil,
         initialCalculatorValue: Double? = nil,
-        supportsImages: Bool
+        supportsImages: Bool,
+        plan: [String] = []
     ) -> UserMessage {
         var lines: [String] = ["Goal: \(goal)"]
+        if !plan.isEmpty {
+            lines.append("Plan (the whole task — every step must be done before done):\n" + plan.enumerated().map { "\($0.offset + 1)) \($0.element)" }.joined(separator: "\n"))
+        }
         if let launchedApp {
             lines.append("Remaining task after launch (\(launchedApp.bundleID)): \(launchedApp.remainingGoal)")
         } else if let priorTurnApp,

@@ -6217,8 +6217,11 @@ extension VoiceModel {
               fastVoiceTranscriber != nil, let actions = fastVoiceActions else { return }
         let trimmedPartial = partial.trimmingCharacters(in: .whitespacesAndNewlines)
         guard trimmedPartial.rangeOfCharacter(from: .alphanumerics) != nil else { return }
-        interruptFastVoiceAction(source: "partial")
-        fastVoiceLiveCaption = trimmedPartial
+        // 4027: 正在执行任务时，partial（旁人的话、回声、电视）不再打断它。
+        if fastVoiceExecutingTurn == nil {
+            interruptFastVoiceAction(source: "partial")
+            fastVoiceLiveCaption = trimmedPartial
+        }
         if fastVoiceTurnPartials.last != trimmedPartial {
             fastVoiceTurnPartialCount += 1
             fastVoiceTurnPartials.append(trimmedPartial)
@@ -6289,6 +6292,12 @@ extension VoiceModel {
             return
         }
         let wasExecuting = fastVoiceExecutingTurn != nil
+        // 4027: 正在执行时，旁人的一句完整话不再打断当前任务（只有「停」能打断）。
+        if wasExecuting, !Self.isFastVoiceStop(cleaned) {
+            log.add("voice", "fast voice busy: ignored new utterance while executing")
+            startNextFastVoiceTranscription(session: number)
+            return
+        }
         interruptFastVoiceAction(source: "final")
         if Self.isFastVoiceStop(cleaned) {
             if !wasExecuting { actions.interruptCurrentTurn() }
