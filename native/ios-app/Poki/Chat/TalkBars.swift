@@ -112,7 +112,12 @@ struct TalkBarsContent: View {
         animationTask = Task {
             while !Task.isCancelled {
                 if mode == .speaking {
-                    bands = Self.levels(barCount, loudness: loudness, at: .random(in: 0.25...1))
+                    let target = Self.levels(barCount, loudness: loudness, at: .random(in: 0.25...1))
+                    let prev = bands.count == barCount ? bands : Array(repeating: 0, count: barCount)
+                    // 双速包络（AIOrb）：冲上去快（35 ms）、落下来慢（120 ms）——像真电平表。
+                    let attack = 1 - exp(-Self.levelStep / 0.035)
+                    let release = 1 - exp(-Self.levelStep / 0.12)
+                    bands = zip(prev, target).map { p, t in p + (t - p) * (t > p ? attack : release) }
                     do { try await Task.sleep(for: .seconds(Self.levelStep)) }
                     catch { return }
                 } else {

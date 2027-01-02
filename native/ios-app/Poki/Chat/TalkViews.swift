@@ -155,20 +155,33 @@ struct TalkOrb: View {
                 Image(systemName: "exclamationmark").font(.alloRounded(.title3, .bold))
                     .transition(.scale(scale: 0.5).combined(with: .opacity))
             default:
-                TalkBars(mode: bars, barColor: .white, barSpacingFactor: 0.09, barMinOpacity: 0.4, loudness: state == .hearing ? 0.7 : 1)
-                    .frame(width: 26, height: 22)
-                    .transition(.scale(scale: 0.5).combined(with: .opacity))
+                // 说话时这张圆脸就是振华本人的动作片（在播的不再是品牌色条）。
+                if ZhaAvatarClip.idle.url != nil {
+                    ZhaAvatarClipView(clip: clip, side: 48, round: true)
+                        .overlay(Circle().strokeBorder(.white.opacity(0.85), lineWidth: 1))
+                        .transition(.scale(scale: 0.5).combined(with: .opacity))
+                } else {
+                    TalkBars(mode: bars, barColor: .white, barSpacingFactor: 0.09, barMinOpacity: 0.4, loudness: state == .hearing ? 0.7 : 1)
+                        .frame(width: 26, height: 22)
+                        .transition(.scale(scale: 0.5).combined(with: .opacity))
+                }
             }
         }
         .foregroundStyle(.white)
         .frame(width: 48, height: 48)
         .background {
-            if state.isFailed { Circle().fill(Tint.red) } else { Circle().fill(BrandBand.diagonal) }
+            if state.isFailed {
+                Circle().fill(Tint.red)
+            } else if ZhaAvatarClip.idle.url == nil {
+                Circle().fill(BrandBand.diagonal)
+            }
         }
         .scaleEffect(state == .interrupted ? 0.86 : 1)
         .animation(TalkMotion.dip, value: state == .interrupted)
         .accessibilityHidden(true)
     }
+
+    private var clip: ZhaAvatarClip { ZhaAvatarClip.forTalk(state) }
 
     private var bars: TalkBars.Mode {
         switch state {
@@ -178,6 +191,40 @@ struct TalkOrb: View {
         case .hearing, .speaking: .speaking
         case .interrupted, .failed: .quiet
         }
+    }
+}
+
+extension ZhaAvatarClip {
+    /// 语音条状态 → 动作片（连接/听→颔首，想→抚下颚，说→说话片，被打断/断→摊手）。
+    static func forTalk(_ state: TalkState) -> ZhaAvatarClip {
+        switch state {
+        case .listening, .hearing: return .listen
+        case .thinking, .acting: return .think
+        case .speaking: return .speak
+        case .interrupted, .failed: return .wrong
+        default: return .idle
+        }
+    }
+}
+
+/// 说话时浮在输入框上方的振华动作片（3:4 小竖幅）：只要在通话，就一直看得到「有动画的我」。
+struct TalkAvatarStage: View {
+    var state: TalkState
+    var reply: String? = nil
+
+    /// 说话时先看回复内容（语义动作路由：致谢→拱手、婉拒→摆手…），没命中再按状态取片。
+    private var clip: ZhaAvatarClip {
+        if state == .speaking, let reply, let c = ZhaAvatarClip.forReply(reply) { return c }
+        return ZhaAvatarClip.forTalk(state)
+    }
+
+    var body: some View {
+        ZhaAvatarClipView(clip: clip, side: 96, round: false)
+            .frame(width: 96, height: 128)
+            .clipShape(RoundedRectangle(cornerRadius: 96 * 0.2, style: .continuous))
+            .overlay(RoundedRectangle(cornerRadius: 96 * 0.2, style: .continuous).strokeBorder(.white.opacity(0.25), lineWidth: 1))
+            .shadow(color: .black.opacity(0.18), radius: 12, y: 6)
+            .accessibilityHidden(true)
     }
 }
 

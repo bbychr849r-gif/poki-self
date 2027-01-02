@@ -203,6 +203,11 @@ struct ChatView: View {
         .bottomBar(softEdge: true) {
             if !bare { VStack(spacing: 8) {
                 asks
+                // 说话时浮在输入框上方：有动画的振华（3:4 动作片），说一句/对话两条路都看得到。
+                if let talk = voice.talkState, !talk.isFailed {
+                    TalkAvatarStage(state: talk, reply: voice.lines.last(where: { $0.role == .poki })?.text)
+                        .transition(.scale(scale: 0.92).combined(with: .opacity))
+                }
                 if chat.waitingForSplitView {
                     Label(ActivityWords.local("Waiting for Split View"), systemImage: "rectangle.split.2x1")
                         .font(.allo(.footnote)).foregroundStyle(.secondary)
@@ -240,6 +245,7 @@ struct ChatView: View {
                                   noticeHeight: max(120, pageHeight * 0.6))
                     .logStartupAppearance(.composer)
             }
+            .animation(TalkMotion.state, value: voice.talkState)
             .padding(.horizontal, 18).padding(.top, 6).padding(.bottom, 10)
             .frame(maxWidth: 720) }
         }
