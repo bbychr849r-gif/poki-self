@@ -27,6 +27,9 @@ struct ZhaFaceView: View {
         return nil
     }()
 
+    /// 动作片素材是否随包（Poki/Media/avatar/*.mp4）。缺包时回落到静态 ZhaFace。
+    private static let hasAvatarMedia: Bool = ZhaAvatarClip.idle.url != nil
+
     private var accent: Color {
         switch mood {
         case .needsYou, .yourTurn: return Tint.amber
@@ -49,7 +52,11 @@ struct ZhaFaceView: View {
             ZStack {
                 if glow, side >= 100 { halo(t: t) }
                 ZStack {
-                    if let face = Self.face {
+                    if side >= 100, Self.hasAvatarMedia {
+                        ZhaAvatarVideo(mood: mood, side: side, round: round)
+                            .frame(width: side, height: side)
+                            .scaleEffect(breath)
+                    } else if let face = Self.face {
                         Image(uiImage: face)
                             .resizable()
                             .scaledToFill()
