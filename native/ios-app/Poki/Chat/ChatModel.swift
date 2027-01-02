@@ -1450,8 +1450,9 @@ final class ChatModel {
                 reply = stuckWords()
                 add(.poki(reply ?? ""))
             case .failed(let words):
-                reply = words
-                add(.note(.problem(words)))
+                let human = Self.humanFailure(words)
+                reply = human
+                add(.note(.problem(human)))
             }
         }
         finishPlan(stopped: stopped || waitingForReply)
@@ -1492,6 +1493,18 @@ final class ChatModel {
     }
 
     /// Where the task is stuck: the app it was working in, when it is one Poki can name.
+    /// Turns raw engine failure lines into plain words (2027-01-02).
+    private static func humanFailure(_ why: String) -> String {
+        let w = why.lowercased()
+        if w.contains("unauthorized") || w.contains("401") || w.contains("api key") || w.contains("api_key") || w.contains("invalid_api_key") {
+            return "模型钥匙失效了。去「设置」换一把，再让我重试。"
+        }
+        if w.contains("timed out") || w.contains("timeout") { return "等太久了，对方一直没回。再说一声「重试」。" }
+        if w.contains("offline") || w.contains("not connected") || w.contains("network") || w.contains("connection") { return "连不上網。看一下网络，再说「重试」。" }
+        if w.contains("runner") { return "分身没跑起来。再说一声「重试」。" }
+        return why
+    }
+
     private func stuckWords() -> String {
         guard let name = AppName.display(taskApp) else {
             return AppLocalization.text(LocalizedStringResource("I’m stuck on the same screen. Tell me how to go on."))
@@ -2624,3 +2637,4 @@ enum Haptics {
     static func received() { UIImpactFeedbackGenerator(style: .soft).impactOccurred(intensity: 0.6) }
     static func done() { UINotificationFeedbackGenerator().notificationOccurred(.success) }
 }
+
