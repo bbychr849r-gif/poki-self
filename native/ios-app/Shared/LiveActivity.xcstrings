@@ -4551,13 +4551,13 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "语音交互（极速）"
+            "value" : "说一句（快）"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "語音互動（極速）"
+            "value" : "說一句（快）"
           }
         }
       }

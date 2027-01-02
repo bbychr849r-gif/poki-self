@@ -55368,13 +55368,13 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "语音交互"
+            "value": "对话（可打断）"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "語音互動"
+            "value": "對話（可打斷）"
           }
         }
       }
