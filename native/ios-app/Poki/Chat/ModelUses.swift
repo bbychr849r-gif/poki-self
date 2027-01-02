@@ -323,7 +323,7 @@ enum ModelPicks {
                 case .chat: items = ModelCatalog.available(provider, storage: storage).map { .init(name: $0.shortName, pick: .account(provider, $0.id)) }
                 case .voice:
                     let voiceAccount: VoiceAccount = provider == .gemini ? .gemini : .openai
-                    items = ModelCatalog.voiceOffered(for: voiceAccount, storage: storage).map { .init(name: $0.name, pick: .voice(voiceAccount, $0.id)) }
+                    items = ModelCatalog.voiceChoices(for: voiceAccount, storage: storage).map { .init(name: $0.name, pick: .voice(voiceAccount, $0.id)) }
                 case .decision: items = DecisionOffers.available(provider).map { .init(name: $0.shortName, pick: .account(provider, $0.id)) }
                 case .senses: items = []
                 }
@@ -337,7 +337,7 @@ enum ModelPicks {
                     // Only a service whose list has Realtime models, or that already runs live voice.
                     let listed = !(storage.defaults.stringArray(forKey: "models.listed.voice.custom.\(id.uuidString)") ?? []).isEmpty
                     items = listed || VoiceDirect.isOn(.custom(id), storage: storage)
-                        ? ModelCatalog.voiceOffered(for: .custom(id), storage: storage).map { .init(name: $0.name, pick: .voice(.custom(id), $0.id)) } : []
+                        ? ModelCatalog.voiceChoices(for: .custom(id), storage: storage).map { .init(name: $0.name, pick: .voice(.custom(id), $0.id)) } : []
                 case .decision: items = []
                 case .senses: items = []
                 }
@@ -379,6 +379,7 @@ enum ModelPicks {
             ModelKeys.choose(provider, model: id, in: storage)
             return
         case (.voice, .voice(let account, let id)):
+            ModelCatalog.setVoice(id, on: true, for: account, storage: storage)
             ModelCatalog.setVoiceModelID(id, for: account, storage: storage)
             VoiceDirect.set(account, on: true, explicit: true, storage: storage)
             return
