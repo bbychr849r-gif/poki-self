@@ -189,6 +189,32 @@ struct PokiMenu<Face: View>: View {
         approvalsMenu.accessibilityIdentifier = "status.approvals"
         primaryItems.append(approvalsMenu)
 
+        // Voice: its two modes and the wake word, in the same place as the model and approvals (2027-01-02).
+        let fastOn = FastVoiceSettings.isEnabled(in: model.storage)
+        let fastAction = UIAction(title: AppLocalization.text("Fast Voice"), state: fastOn ? .on : .off) { _ in
+            model.voice.selectMode(fast: true)
+            modelVersion += 1
+        }
+        let standardAction = UIAction(title: AppLocalization.text("Standard Voice"), state: fastOn ? .off : .on) { _ in
+            model.voice.selectMode(fast: false)
+            modelVersion += 1
+        }
+        let wakeAction = UIAction(title: AppLocalization.text("Voice Wake"), state: WakeWordMonitor.shared.enabled ? .on : .off) { _ in
+            WakeWordMonitor.shared.enabled.toggle()
+            modelVersion += 1
+        }
+        let voiceMenu = UIMenu(
+            title: AppLocalization.text("Voice Interaction"),
+            subtitle: fastOn ? AppLocalization.text("Fast Voice") : AppLocalization.text("Standard Voice"),
+            image: UIImage(systemName: "mic"),
+            children: [
+                UIMenu(title: "", options: .displayInline, children: [fastAction, standardAction]),
+                UIMenu(title: "", options: .displayInline, children: [wakeAction]),
+            ]
+        )
+        voiceMenu.accessibilityIdentifier = "status.voice"
+        primaryItems.append(voiceMenu)
+
         if let openCustomization {
             let outfits = UIAction(
                 title: AppLocalization.text("Outfits"),
