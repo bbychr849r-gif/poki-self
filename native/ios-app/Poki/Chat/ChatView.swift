@@ -1032,9 +1032,14 @@ struct ChatTranscript<Footer: View>: View {
             .padding(.top, item.startsRun ? 8 : 0)
             .transition(.move(edge: .bottom).combined(with: .opacity))
         case .poki(let text):
-            MessageBubble(direction: .incoming, text: text, tail: item.id == layout.lastIncoming)
-                .padding(.top, item.startsRun ? 8 : 0)
-                .transition(PlanMotion.stepTransition)
+            VStack(alignment: .leading, spacing: 4) {
+                MessageBubble(direction: .incoming, text: text, tail: item.id == layout.lastIncoming)
+                if let thought = entry.reasoning, !thought.isEmpty {
+                    ReasoningDisclosure(text: thought)
+                }
+            }
+            .padding(.top, item.startsRun ? 8 : 0)
+            .transition(PlanMotion.stepTransition)
         case .question(let question):
             // The options can be tapped only while this question is the active waiting question.
             let open = question.state == .asking && waitingQuestion == question.id
@@ -2509,5 +2514,43 @@ struct MentionFloatLayer: View {
             .animation(.snappy(duration: 0.2), value: float?.ids)
         }
         .ignoresSafeArea()
+    }
+}
+
+
+/// The model's own thinking behind a reply, folded under its bubble (2027-01-02).
+struct ReasoningDisclosure: View {
+    var text: String
+    @State private var open = false
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Button {
+                withAnimation(.snappy(duration: 0.22)) { open.toggle() }
+            } label: {
+                HStack(spacing: 4) {
+                    Image(systemName: "brain")
+                    Text(open ? "收起思考" : "思考 \(text.count) 字")
+                    Image(systemName: open ? "chevron.down" : "chevron.right")
+                }
+                .font(.allo(.caption2, .medium))
+                .foregroundStyle(Color(.secondaryLabel))
+            }
+            .buttonStyle(.plain)
+
+            if open {
+                Text(text)
+                    .font(.allo(.caption))
+                    .foregroundStyle(Color(.secondaryLabel))
+                    .fixedSize(horizontal: false, vertical: true)
+                    .padding(10)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .background(
+                        RoundedRectangle(cornerRadius: 12, style: .continuous)
+                            .fill(Color(.secondarySystemBackground))
+                    )
+            }
+        }
+        .padding(.horizontal, 6)
     }
 }

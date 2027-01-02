@@ -62,6 +62,8 @@ struct ChatEntry: Identifiable, Equatable, Codable {
     var succeeded: Bool?
     /// The small pictures of the photos and PDFs sent with your message (`ChatAttachment.thumbnail`).
     var attachments: [Data]?
+    /// The model's own thinking behind this reply, when it streamed any (2027-01-02). Nil otherwise.
+    var reasoning: String?
     var textDocuments: [ChatTextDocument]?
     var continuationChoices: [String]?
     var continuedTask: String?
@@ -305,6 +307,7 @@ struct ApprovalNote: Equatable, Codable {
 @Observable
 final class ChatModel {
     @ObservationIgnored private(set) var entriesRevision: UInt64 = 0
+    @ObservationIgnored private var pendingReasoning: String?
     private(set) var entries: [ChatEntry] = [] {
         didSet {
             entriesRevision &+= 1
@@ -1059,11 +1062,21 @@ final class ChatModel {
                                      includeAskUser: includeAskUser,
                                      rendersCards: rendersCards,
                                      resultCardMode: resultCardMode,
-                                     timing: timing) { [weak self] text in
+                                     timing: timing,
+                                     onReasoning: { [weak self] thought in
+            guard let self, self.runToken == token else { return }
+            self.pendingReasoning = thought
+        }) { [weak self] text in
             guard let self, self.runToken == token else { return }
             self.markDelivered(prepared.you.id)
             self.awaitingModel = false
-            if self.messageScroll == nil { self.add(.poki(text)) }
+            if self.messageScroll == nil {
+                self.add(.poki(text))
+                if let thought = self.pendingReasoning, let i = self.entries.indices.last {
+                    self.entries[i].reasoning = thought
+                }
+                self.pendingReasoning = nil
+            }
         }
     }
 

@@ -674,6 +674,7 @@ final class PiLoop {
              resultCardMode: Harness.ResultCardMode = .all,
              timing: ChatStepTiming? = nil,
              terminalSummaryForTool: (@MainActor (ToolCall, PokiCore.ToolAnswer) -> String?)? = nil,
+             onReasoning: (@MainActor (String) -> Void)? = nil,
              onText: @escaping @MainActor (String) -> Void) async -> Outcome {
         gate.reset()
         stall.reset()
@@ -694,6 +695,7 @@ final class PiLoop {
         use(instructions)
         let turns = Counter()
         let failure = Box()
+        let reasoningBox = ReasoningBox()
         let agent = self.agent
         let gate = self.gate
         let unsubscribe = agent.subscribe { event, _ in
@@ -705,7 +707,9 @@ final class PiLoop {
             case .messageUpdate(_, let event):
                 switch event {
                 case .textDelta(_, let delta, _) where !delta.isEmpty: timing?.firstOutput(.text)
-                case .thinkingDelta(_, let delta, _) where !delta.isEmpty: timing?.firstOutput(.reasoning)
+                case .thinkingDelta(_, let delta, _) where !delta.isEmpty:
+                    timing?.firstOutput(.reasoning)
+                    reasoningBox.append(delta)
                 case .toolCallStart: timing?.firstOutput(.tool)
                 default: break
                 }
@@ -719,6 +723,10 @@ final class PiLoop {
                 if !texts.isEmpty { timing?.firstOutput(.text, boundary: "message_end") }
                 timing?.record("model_complete", "stop=\(reply.stopReason.rawValue)")
                 if !texts.isEmpty { await MainActor.run { texts.forEach(onText) } }
+                let thought = reasoningBox.take()
+                if !thought.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+                    await MainActor.run { onReasoning?(thought) }
+                }
             default: break
             }
         }
@@ -939,6 +947,13 @@ private final class Box: @unchecked Sendable {
     private var text: String?
     func set(_ value: String) { lock.withLock { if text == nil { text = value } } }
     var value: String? { lock.withLock { text } }
+}
+
+private final class ReasoningBox: @unchecked Sendable {
+    private let lock = NSLock()
+    private var text = ""
+    func append(_ delta: String) { lock.withLock { text += delta } }
+    func take() -> String { lock.withLock { let t = text; text = ""; return t } }
 }
 
 private final class DiagnosticClientBox: @unchecked Sendable {
