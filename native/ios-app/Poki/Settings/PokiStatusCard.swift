@@ -215,16 +215,6 @@ struct PokiMenu<Face: View>: View {
         voiceMenu.accessibilityIdentifier = "status.voice"
         primaryItems.append(voiceMenu)
 
-        if let openCustomization {
-            let outfits = UIAction(
-                title: AppLocalization.text("Outfits"),
-                subtitle: outfitName,
-                image: UIImage(systemName: "hanger")
-            ) { _ in openCustomization() }
-            outfits.accessibilityIdentifier = "status.customizePoki"
-            primaryItems.append(outfits)
-        }
-
         return UIMenu(title: "", children: [UIMenu(title: "", options: .displayInline, children: primaryItems)])
     }
 

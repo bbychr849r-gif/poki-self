@@ -196,7 +196,7 @@ struct ChatView: View {
             if !bare {
                 ChatTopBar(status: status, home: home, busy: busy, openThreads: openThreads,
                            newConversation: { if home { restarts += 1 } else { chat.newConversation() } },
-                           openDetails: tapPoki, openModel: openModel, openCustomization: openCustomization)
+                           openDetails: tapPoki, openModel: openModel)
                     .logStartupAppearance(.topBar)
             }
         }
@@ -248,7 +248,7 @@ struct ChatView: View {
             GeometryReader { proxy in
                 if !bare {
                     PokiFlight(status: status, home: home, writing: writing, places: anchors.mapValues { proxy[$0] }, pokes: pokes,
-                               tap: tapPoki, openModel: openModel, openCustomization: openCustomization)
+                               tap: tapPoki, openModel: openModel)
                 }
             }
         }

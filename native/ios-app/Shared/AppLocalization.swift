@@ -52,7 +52,12 @@ import Observation
     func text(_ resource: LocalizedStringResource) -> String {
         var resource = resource
         resource.locale = locale
-        return String(localized: resource)
+        return Self.rebranded(String(localized: resource))
+    }
+
+    /// 振华分身：资源里残留的 Poki 一律换成振华分身（2027-01-02）.
+    static func rebranded(_ value: String) -> String {
+        value.contains("Poki") ? value.replacingOccurrences(of: "Poki", with: "振华分身") : value
     }
 
     func publish() {
@@ -81,7 +86,7 @@ import Observation
     static func text(_ resource: LocalizedStringResource) -> String {
         var resource = resource
         resource.locale = locale
-        return String(localized: resource)
+        return rebranded(String(localized: resource))
     }
 
     /// Existing runtime status keys, never arbitrary user/model content.
