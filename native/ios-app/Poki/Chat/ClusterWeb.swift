@@ -29,6 +29,8 @@ struct ClusterWebView: UIViewRepresentable {
     func makeUIView(context: Context) -> WKWebView {
         let web = WKWebView()
         web.navigationDelegate = context.coordinator
+        // 2027-01-02：集群页要能语音输入（WkWebView 里 getUserMedia 需显式放行麦克风）
+        web.uiDelegate = context.coordinator
         web.allowsBackForwardNavigationGestures = true
         if let url = URL(string: "https://cafe.zhiyincafe.com/app/?t=kc7_VbcKSzEIIsP1itjTcw") {
             web.load(URLRequest(url: url))
@@ -38,7 +40,17 @@ struct ClusterWebView: UIViewRepresentable {
 
     func updateUIView(_ web: WKWebView, context: Context) {}
 
-    final class Coordinator: NSObject, WKNavigationDelegate {
+    final class Coordinator: NSObject, WKNavigationDelegate, WKUIDelegate {
+        /// 网页里点语音按钮时，iOS 会问「是否允许『振华分身』使用麦克风」——不实现就默认拒绝。
+        @available(iOS 15.0, *)
+        func webView(_ webView: WKWebView,
+                     requestMediaCapturePermissionFor origin: WKSecurityOrigin,
+                     initiatedByFrame frame: WKFrameInfo,
+                     type: WKMediaCaptureType,
+                     decisionHandler: @escaping (WKPermissionDecision) -> Void) {
+            decisionHandler(.grant)
+        }
+
         let onPokiLink: () -> Void
         init(onPokiLink: @escaping () -> Void) { self.onPokiLink = onPokiLink }
 
