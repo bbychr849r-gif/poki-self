@@ -35,146 +35,76 @@ struct WhatsNewRelease: Equatable, Identifiable {
 /// Single source of truth for What's New content. Update `current` on each release.
 enum WhatsNewCatalog {
     static let current = WhatsNewRelease(
-        version: "0.5.0",
+        version: "0.7.0",
         items: [
             WhatsNewItem(
-                id: "chatgpt-sign-in",
-                symbol: "person.crop.circle",
+                id: "voice-in-cluster",
+                symbol: "mic.circle",
                 title: WhatsNewText(
-                    en: "Sign In with ChatGPT",
-                    zhHans: "ChatGPT 账号直接登录",
-                    zhHant: "ChatGPT 帳號直接登入"
+                    en: "Talk to the cluster",
+                    zhHans: "集群页能说话了",
+                    zhHant: "叢集頁能說話了"
                 ),
                 summary: WhatsNewText(
-                    en: "Use your ChatGPT account for chat and live voice, no API key needed.",
-                    zhHans: "免配密钥，直接用 ChatGPT 账号开启文字对话与实时语音。",
-                    zhHant: "免配金鑰，直接用 ChatGPT 帳號開啟文字對話與即時語音。"
+                    en: "Chat, Messages and the Council Room now have a mic: record, get the transcript rewritten into a clear instruction in the box, and switch back to the raw words with one tap.",
+                    zhHans: "主脑聊天、集群消息、议事大厅都能按 🎤：说完自动听写并改写成一句明确的指令填回输入框，原文可一键改回。",
+                    zhHant: "主腦聊天、叢集訊息、議事大廳都能按 🎤：說完自動聽寫並改寫成一句明確的指令填回輸入框，原文可一鍵改回。"
                 )
             ),
             WhatsNewItem(
-                id: "faster-phone-actions",
-                symbol: "bolt",
+                id: "plan-then-act",
+                symbol: "list.number",
                 title: WhatsNewText(
-                    en: "Faster Phone Actions",
-                    zhHans: "操作全面提速",
-                    zhHant: "操作全面提速"
+                    en: "Think first, then act",
+                    zhHans: "先想再动手",
+                    zhHant: "先想再動手"
                 ),
                 summary: WhatsNewText(
-                    en: "Taps, swipes, and app launches respond noticeably faster, with accurate scrolling and cleanly formatted replies.",
-                    zhHans: "点按、滑动、开应用全面提速，长列表翻屏不重不漏，回复分段更清晰。",
-                    zhHant: "點按、滑動、開 App 全面提速，長列表翻頁不重不漏，回覆分段更清晰。"
+                    en: "A task opens with a short plan that stays in view; before saying done it checks the screen again, and it goes back to the plan when a step fails.",
+                    zhHans: "任务开头先给 2–4 步计划并全程带在上下文里，说「完成」前再读一次屏，一步走不通就回到计划换路。",
+                    zhHant: "任務開頭先給 2–4 步計畫並全程帶在上下文裡，說「完成」前再讀一次螢幕，一步走不通就回到計畫換路。"
                 )
             ),
             WhatsNewItem(
-                id: "watch-and-ask",
-                symbol: "play.rectangle",
+                id: "multi-step",
+                symbol: "arrow.triangle.2.circlepath",
                 title: WhatsNewText(
-                    en: "Ask While Watching Videos",
-                    zhHans: "边看视频边问 Poki",
-                    zhHant: "邊看影片邊問 Poki"
+                    en: "Long tasks finish",
+                    zhHans: "多步任务走到底",
+                    zhHant: "多步任務走到底"
                 ),
                 summary: WhatsNewText(
-                    en: "On iOS 27+, share your screen so live voice hears other apps and answers as you watch.",
-                    zhHans: "iOS 27 起开启屏幕共享，实时语音可同步听见视频声音，边看边问。",
-                    zhHant: "iOS 27 起開啟螢幕共享，即時語音可同步聽見影片聲音，邊看邊問。"
+                    en: "One stray tap or cancelled step no longer ends the whole run; the done gate is checked in code.",
+                    zhHans: "一次点偏或一步被取消不再整轮判死；完成闸进代码校验，不再看模型一句话就收工。",
+                    zhHant: "一次點偏或一步被取消不再整輪判死；完成閘進程式碼校驗，不再看模型一句話就收工。"
                 )
             ),
             WhatsNewItem(
-                id: "smarter-live-voice",
+                id: "owner-voice-gate",
+                symbol: "waveform.badge.person.crop",
+                title: WhatsNewText(
+                    en: "Only your voice runs it",
+                    zhHans: "声纹门",
+                    zhHant: "聲紋門"
+                ),
+                summary: WhatsNewText(
+                    en: "A quick command is checked against your voiceprint before it runs; the first sentence you record becomes the reference.",
+                    zhHans: "说一句先验声纹，不像就不执行；没录过的话，第一句自动录成声纹。设置里有「声纹」一段。",
+                    zhHant: "說一句先驗聲紋，不像就不執行；沒錄過的話，第一句自動錄成聲紋。設定裡有「聲紋」一段。"
+                )
+            ),
+            WhatsNewItem(
+                id: "voice-models-all",
                 symbol: "waveform",
                 title: WhatsNewText(
-                    en: "Smarter, Smoother Live Voice",
-                    zhHans: "实时语音全面升级",
-                    zhHant: "即時語音全面升級"
+                    en: "All voice models listed",
+                    zhHans: "语音模型列全",
+                    zhHant: "語音模型列全"
                 ),
                 summary: WhatsNewText(
-                    en: "Instant recording with faster replies. Say \"stop\" to cancel tasks, or \"quiet\" to pause voice.",
-                    zhHans: "按住即录反应更快，支持随时说「停」取消任务，或说「安静」仅暂停播报。",
-                    zhHant: "按住即錄反應更快，支援隨時說「停」取消任務，或說「安靜」僅暫停播報。"
-                )
-            ),
-            WhatsNewItem(
-                id: "rich-result-cards",
-                symbol: "rectangle.grid.1x2",
-                title: WhatsNewText(
-                    en: "Rich Native Result Cards",
-                    zhHans: "多 App 实景结果卡片",
-                    zhHant: "多 App 實景結果卡片"
-                ),
-                summary: WhatsNewText(
-                    en: "Browse Trip.com, Taobao, Dianping, Uber Eats, and 12306 results in clean visual cards.",
-                    zhHans: "携程、淘宝、大众点评、Uber Eats 与 12306 结果均以实景卡片清晰呈现。",
-                    zhHant: "攜程、淘寶、大眾點評、Uber Eats 與 12306 結果皆以實景卡片清晰呈現。"
-                )
-            ),
-            WhatsNewItem(
-                id: "memory-and-skills",
-                symbol: "bookmark",
-                title: WhatsNewText(
-                    en: "See Reused Memories and Skills",
-                    zhHans: "任务卡片展示记忆与技能",
-                    zhHant: "任務卡片展示記憶與技能"
-                ),
-                summary: WhatsNewText(
-                    en: "Task cards show which memories and skills Poki used, learning accurately from successful runs.",
-                    zhHans: "任务卡片直标复用记忆与技能，越用越懂你的常用习惯。",
-                    zhHant: "任務卡片直標複用記憶與技能，越用越懂你的常用習慣。"
-                )
-            ),
-            WhatsNewItem(
-                id: "quick-app-picker",
-                symbol: "at",
-                title: WhatsNewText(
-                    en: "Quickly Mention and Pick Apps",
-                    zhHans: "输入框快捷选 App",
-                    zhHant: "輸入框快捷選 App"
-                ),
-                summary: WhatsNewText(
-                    en: "Type \"@\" to mention an app, or tap \"+\" to pick from your frequent apps.",
-                    zhHans: "输入「@」联想指定，或点「+」快速挑选常用 App。",
-                    zhHant: "輸入「@」聯想指定，或點「+」快速挑選常用 App。"
-                )
-            ),
-            WhatsNewItem(
-                id: "refreshed-setup-menu",
-                symbol: "slider.horizontal.3",
-                title: WhatsNewText(
-                    en: "Refreshed Setup and Avatar Menu",
-                    zhHans: "全新引导与头像菜单",
-                    zhHant: "全新引導與頭像選單"
-                ),
-                summary: WhatsNewText(
-                    en: "Cleaner onboarding, plus a native avatar menu to switch models, approvals, and outfits.",
-                    zhHans: "首次配置更直观，点首页小熊即可快切模型、确认方式与装扮。",
-                    zhHant: "首次設定更直覺，點首頁小熊即可快切模型、確認方式與裝扮。"
-                )
-            ),
-            WhatsNewItem(
-                id: "ipad-and-duo-fixes",
-                symbol: "checkmark.shield",
-                title: WhatsNewText(
-                    en: "Better on iPad and More Screens",
-                    zhHans: "iPad 与多屏体验优化",
-                    zhHant: "iPad 與多螢幕體驗最佳化"
-                ),
-                summary: WhatsNewText(
-                    en: "Reliable floating approvals on iPad, selectable browser tips, and full iPhone Duo support.",
-                    zhHans: "iPad 悬浮确认体验更稳，说明文字支持复制，完整适配 iPhone Duo。",
-                    zhHant: "iPad 懸浮確認體驗更穩，說明文字支援複製，完整適配 iPhone Duo。"
-                )
-            ),
-            WhatsNewItem(
-                id: "mic-and-home-stability",
-                symbol: "mic",
-                title: WhatsNewText(
-                    en: "Smoother Everyday Experience",
-                    zhHans: "日常体验更流畅",
-                    zhHant: "日常體驗更流暢"
-                ),
-                summary: WhatsNewText(
-                    en: "Instant microphone release after voice sessions and smoother scrolling on Home.",
-                    zhHans: "通话结束即刻归还麦克风，不抢其他应用音频，首页滑动更顺滑。",
-                    zhHant: "通話結束即刻歸還麥克風，不搶其他 App 音訊，首頁滑動更順滑。"
+                    en: "The voice model picker lists every model available, not only the ticked ones; picking one turns it on.",
+                    zhHans: "语音模型选单不再只显示勾过的——全部列出，点一下就启用。",
+                    zhHant: "語音模型選單不再只顯示勾過的——全部列出，點一下就啟用。"
                 )
             ),
         ]

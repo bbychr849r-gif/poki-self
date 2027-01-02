@@ -268,35 +268,17 @@ final class WhatsNewDecisionTests: XCTestCase {
         XCTAssertEqual(text.resolved(for: "zh-HK"), "繁體中文")
     }
 
-    func testSmarterLiveVoiceCopyMatchesStopCancellationBehavior() throws {
-        let item = try XCTUnwrap(WhatsNewCatalog.current.items.first { $0.id == "smarter-live-voice" })
-        XCTAssertFalse(item.summary.en.contains("mutes voice, not tasks"), item.summary.en)
-        XCTAssertTrue(item.summary.en.contains("to cancel tasks"), item.summary.en)
-        XCTAssertTrue(item.summary.en.contains("to pause voice"), item.summary.en)
-        XCTAssertFalse(item.summary.zhHans.contains("只静音不误停任务"), item.summary.zhHans)
-        XCTAssertTrue(item.summary.zhHans.contains("取消任务"), item.summary.zhHans)
-        XCTAssertTrue(item.summary.zhHans.contains("仅暂停播报"), item.summary.zhHans)
-        XCTAssertFalse(item.summary.zhHant.contains("只靜音不誤停任務"), item.summary.zhHant)
-        XCTAssertTrue(item.summary.zhHant.contains("取消任務"), item.summary.zhHant)
-        XCTAssertTrue(item.summary.zhHant.contains("僅暫停播報"), item.summary.zhHant)
-    }
-
-    func testCurrentCatalogOrderAndTightenedOutcomeCopy() throws {
+    func testCurrentCatalogMatchesShippedVersion() throws {
         let catalog = WhatsNewCatalog.current
-        XCTAssertEqual(catalog.version, "0.5.0")
+        XCTAssertEqual(catalog.version, "0.7.0")
         XCTAssertEqual(
             catalog.items.map(\.id),
             [
-                "chatgpt-sign-in",
-                "faster-phone-actions",
-                "watch-and-ask",
-                "smarter-live-voice",
-                "rich-result-cards",
-                "memory-and-skills",
-                "quick-app-picker",
-                "refreshed-setup-menu",
-                "ipad-and-duo-fixes",
-                "mic-and-home-stability",
+                "voice-in-cluster",
+                "plan-then-act",
+                "multi-step",
+                "owner-voice-gate",
+                "voice-models-all",
             ]
         )
 
@@ -313,25 +295,5 @@ final class WhatsNewDecisionTests: XCTestCase {
                 }
             }
         }
-
-        let speed = try XCTUnwrap(catalog.items.first { $0.id == "faster-phone-actions" })
-        XCTAssertEqual(speed.title.en, "Faster Phone Actions")
-        XCTAssertEqual(speed.title.zhHans, "操作全面提速")
-        XCTAssertEqual(speed.title.zhHant, "操作全面提速")
-        XCTAssertFalse(speed.title.en.contains("50%"), speed.title.en)
-        XCTAssertFalse(speed.title.zhHans.contains("50%"), speed.title.zhHans)
-        XCTAssertFalse(speed.title.zhHant.contains("50%"), speed.title.zhHant)
-        XCTAssertFalse(speed.summary.en.contains("50%"), speed.summary.en)
-        XCTAssertTrue(speed.summary.en.contains("respond noticeably faster"), speed.summary.en)
-
-        let richCards = try XCTUnwrap(catalog.items.first { $0.id == "rich-result-cards" })
-        XCTAssertFalse(richCards.summary.en.contains("fixing fare"), richCards.summary.en)
-        XCTAssertFalse(richCards.summary.zhHans.contains("修复 12306"), richCards.summary.zhHans)
-        XCTAssertFalse(richCards.summary.zhHant.contains("修復 12306"), richCards.summary.zhHant)
-
-        let ipadFixes = try XCTUnwrap(catalog.items.first { $0.id == "ipad-and-duo-fixes" })
-        XCTAssertFalse(ipadFixes.summary.en.contains("Fixed iPadOS"), ipadFixes.summary.en)
-        XCTAssertFalse(ipadFixes.summary.zhHans.contains("修复 iPadOS"), ipadFixes.summary.zhHans)
-        XCTAssertFalse(ipadFixes.summary.zhHant.contains("修復 iPadOS"), ipadFixes.summary.zhHant)
     }
 }
