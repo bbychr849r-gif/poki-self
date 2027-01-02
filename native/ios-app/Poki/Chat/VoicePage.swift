@@ -40,8 +40,33 @@ struct VoicePage: View {
 
     // MARK: The middle
 
+    /// 分身动作片：按说话状态选片（待机→idle，听→listen，想→think，说→speak）。
+    private var avatarClip: ZhaAvatarClip {
+        if Self.sample != nil { return .idle }
+        switch voice.phase {
+        case .listening, .hearing: return .listen
+        case .thinking: return .think
+        case .speaking:
+            if let line = voice.lines.last(where: { $0.role == .poki }),
+               let clip = ZhaAvatarClip.forReply(line.text) { return clip }
+            return .speak
+        default: return holding ? .listen : .idle
+        }
+    }
+
+    /// 振华分身的动作片大头像（3:4 竖幅）——「跟有动画效果的我说话」。
+    private var avatar: some View {
+        ZhaAvatarClipView(clip: avatarClip, side: 210, round: false)
+            .frame(width: 210, height: 280)
+            .clipShape(RoundedRectangle(cornerRadius: 210 * 0.2, style: .continuous))
+            .overlay(RoundedRectangle(cornerRadius: 210 * 0.2, style: .continuous).strokeBorder(.white.opacity(0.18), lineWidth: 1))
+            .shadow(color: Color(hex: 0x002878).opacity(0.35), radius: 18, y: 10)
+            .accessibilityHidden(true)
+    }
+
     @ViewBuilder private func stage(_ face: Face) -> some View {
         VStack(spacing: 14) {
+            avatar
             switch face {
             case .ready:
                 Text("Hold and say it.").font(Prominent.font(size: 34, relativeTo: .largeTitle, .bold)).foregroundStyle(.white)
