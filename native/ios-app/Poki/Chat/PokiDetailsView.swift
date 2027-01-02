@@ -28,6 +28,13 @@ struct PokiDetailsView: View {
     @State private var modelVersion = 0
 
     private var isSample: Bool { UserDefaults.standard.bool(forKey: "pokiDetailsSample") }
+
+    /// Which voice mode is on now, so the row says it without opening (2027-01-02).
+    private var voiceModeValue: String {
+        FastVoiceSettings.isEnabled(in: model.storage)
+            ? AppLocalization.text("Fast Voice")
+            : AppLocalization.text("Standard Voice")
+    }
     private static let lastRow = "details.lastRow"
 
     var body: some View {
@@ -92,7 +99,7 @@ struct PokiDetailsView: View {
                     .accessibilityIdentifier("details.mac")
                     // Named for what is on it: the dictation button and Poki's voice. Live voice starts in the chat.
                     NavigationLink(value: DetailsRoute.voice) {
-                        SettingsRow(title: "Voice Interaction", symbol: "mic")
+                        SettingsRow(title: "Voice Interaction", symbol: "mic", value: voiceModeValue)
                     }
                     .accessibilityIdentifier("details.voice")
                 } header: {
